@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Group — Finance Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0E12; --panel:#12161C; --line:#1F262F; --line-soft:#181E26;
+    --text:#E7EAF0; --muted:#9AA4B2; --faint:#5D6773;
+    --accent:#F2B33D; --accent-dim:#F2B33D1A; --accent-line:#F2B33D3D; --accent-ink:#14100A;
+    --blue:#6E9BC5; --green:#53B987; --red:#E5484D; --steel:#8A93A6;
+    --mono:'JetBrains Mono',ui-monospace,monospace; --sans:'Instrument Sans',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#252C36;border-radius:6px;border:2px solid var(--bg)}
+  .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{background:#0D1015;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;padding:18px 16px 16px;border-bottom:1px solid var(--line-soft)}
+  .brand .mark{width:30px;height:30px;border:1px solid #2A323E;border-radius:7px;display:grid;place-items:center;background:#12161C;flex-shrink:0}
+  .brand h1{font-size:13px;font-weight:600;letter-spacing:.2px;max-width:150px;line-height:1.25}
+  .brand span{display:block;font-size:9.5px;color:var(--faint);font-family:var(--mono);margin-top:2px;letter-spacing:1px}
+  nav{padding:10px;flex:1;overflow-y:auto}
+  .nav-label{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);padding:10px 10px 6px;font-weight:600}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:7.5px 10px;border-radius:7px;color:var(--muted);cursor:pointer;font-size:12.5px;font-weight:500;border:1px solid transparent;margin-bottom:2px;user-select:none}
+  .nav-item:hover{background:#131820;color:var(--text)}
+  .nav-item.active{background:#151B24;color:var(--text);border-color:#232B36}
+  .nav-item.active svg{color:var(--accent)}
+  .nav-item svg{width:15px;height:15px;flex-shrink:0;color:var(--faint)}
+  .nav-badge{margin-left:auto;font-family:var(--mono);font-size:10px;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-line);padding:1px 6px;border-radius:20px}
+  .nav-badge.hide{display:none}
+  .side-foot{padding:12px;border-top:1px solid var(--line-soft)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#1C2430;border:1px solid #2C3542;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--muted);font-family:var(--mono);flex-shrink:0}
+  .user{display:flex;align-items:center;gap:10px;padding:4px}
+  .user b{font-size:12px;display:block;font-weight:600}
+  .user span{font-size:10.5px;color:var(--faint)}
+  .build{font-family:var(--mono);font-size:9.5px;color:#3E4750;padding:6px 8px 0;letter-spacing:.4px}
+
+  /* ---------- main ---------- */
+  main{padding:0 24px 24px;min-width:0}
+  .topbar{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-soft);position:sticky;top:0;background:rgba(11,14,18,.92);backdrop-filter:blur(8px);z-index:50}
+  .crumb{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.5px}
+  .crumb b{color:var(--muted);font-weight:500}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:#12161C;border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:260px;color:var(--faint)}
+  .search input{background:none;border:none;outline:none;color:var(--text);font-size:12.5px;width:100%}
+  .search kbd{font-family:var(--mono);font-size:9.5px;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--faint)}
+  .icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#12161C;display:grid;place-items:center;color:var(--muted);cursor:pointer;position:relative}
+  .icon-btn:hover{color:var(--text);border-color:#2C3542}
+  .icon-btn .dot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#12161C;color:var(--text);font-family:var(--sans);white-space:nowrap}
+  .btn:hover{border-color:#2C3542;background:#171C24}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{color:var(--red);border-color:#3A2226}
+  .btn.danger:hover{background:#1D1416}
+  .btn svg{width:13px;height:13px}
+  .period-pill{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);padding:6px 11px;border-radius:8px;background:#12161C;white-space:nowrap}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;padding:20px 0 16px;gap:12px;flex-wrap:wrap}
+  .page-head h2{font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .page-head p{color:var(--faint);font-size:12px;margin-top:4px}
+  .sync{font-family:var(--mono);font-size:10.5px;color:var(--faint);display:flex;align-items:center;gap:7px}
+  .sync i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 0 3px rgba(83,185,135,.12)}
+
+  /* ---------- KPI cards (redesigned sparklines) ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+  .cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 16px 0;display:flex;flex-direction:column;overflow:hidden;min-width:0;transition:border-color .15s}
+  .kpi:hover{border-color:#2C3542}
+  .kpi .lbl{font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);font-weight:600;white-space:nowrap}
+  .kpi .val{font-family:var(--mono);font-size:18px;font-weight:600;margin:6px 0 8px;letter-spacing:-.4px;white-space:nowrap}
+  .kpi-foot{display:flex;align-items:center;gap:8px;margin-top:auto}
+  .kpi-foot .note{font-family:var(--mono);font-size:9.5px;color:var(--faint);white-space:nowrap}
+  .kpi .spark{position:relative;height:42px;margin:10px -16px -1px}
+  .mini-kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .mini-kpi .lbl{font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .mini-kpi .val{font-family:var(--mono);font-size:17px;font-weight:600;margin:7px 0 4px;letter-spacing:-.3px}
+  .mini-kpi .sub{font-size:10.5px;color:var(--faint);font-family:var(--mono)}
+  .delta{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2.5px 8px;border-radius:5px}
+  .delta.up{color:var(--green);background:rgba(83,185,135,.09)}
+  .delta.dn{color:var(--red);background:rgba(229,72,77,.09)}
+  .delta svg{width:7px;height:7px}
+
+  /* ---------- panels & grids ---------- */
+  .grid-main{display:grid;grid-template-columns:1fr 372px;gap:12px;margin-bottom:12px}
+  .grid-2{display:grid;grid-template-columns:1fr 348px;gap:12px;margin-bottom:12px}
+  .col-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .grid-row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
+  .panel-h .t{font-size:13px;font-weight:600}
+  .panel-h .s{font-size:11px;color:var(--faint);margin-top:2px}
+  .panel-b{padding:14px 16px}
+  .seg{display:flex;background:#0F1319;border:1px solid var(--line);border-radius:7px;padding:2px}
+  .seg button{background:none;border:none;color:var(--faint);font-family:var(--mono);font-size:10.5px;padding:4px 10px;border-radius:5px;cursor:pointer;font-weight:600}
+  .seg button.on{background:#1D242E;color:var(--text)}
+  .legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .legend .li{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--muted);cursor:pointer;user-select:none}
+  .legend .li.off{opacity:.35;text-decoration:line-through}
+  .legend .sw{width:9px;height:9px;border-radius:2.5px}
+  .chart-wrap{position:relative}
+  .chart-wrap.lg{height:272px}.chart-wrap.md{height:190px}.chart-wrap.sm{height:150px}
+  .dlegend .row{display:flex;align-items:center;gap:9px;padding:5.5px 2px;cursor:pointer;border-radius:6px;font-size:12px}
+  .dlegend .row:hover{background:#151A21}
+  .dlegend .row.off{opacity:.35}
+  .dlegend .sw{width:9px;height:9px;border-radius:2.5px;flex-shrink:0}
+  .dlegend .nm{color:var(--muted)}
+  .dlegend .vv{margin-left:auto;font-family:var(--mono);font-size:11px}
+  .dlegend .pp{font-family:var(--mono);font-size:10.5px;color:var(--faint);width:36px;text-align:right}
+
+  /* ---------- tables ---------- */
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .toolbar .count{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-right:auto}
+  .mini-input{display:flex;align-items:center;gap:7px;background:#0F1319;border:1px solid var(--line);border-radius:7px;padding:5px 9px;color:var(--faint)}
+  .mini-input input{background:none;border:none;outline:none;color:var(--text);font-size:12px;width:150px}
+  select.mini{background:#0F1319;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:12px;padding:6px 9px;outline:none;cursor:pointer;font-family:var(--sans)}
+  .pager{display:flex;align-items:center;gap:6px}
+  .pager button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#12161C;color:var(--muted);cursor:pointer;font-family:var(--mono);display:grid;place-items:center}
+  .pager button:disabled{opacity:.35;cursor:default}
+  .pager span{font-family:var(--mono);font-size:10.5px;color:var(--faint);padding:0 4px}
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);font-weight:600;text-align:left;padding:9px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover{color:var(--muted)}
+  th .arr{font-family:var(--mono);font-size:9px;margin-left:3px;color:var(--accent)}
+  tbody td{padding:9.5px 16px;border-bottom:1px solid var(--line-soft);white-space:nowrap;color:var(--muted)}
+  tbody tr:hover td{background:#141922}
+  tbody tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--text)}
+  td .emp b{display:block;color:var(--text);font-weight:600;font-size:12.5px}
+  td .emp span{font-size:11px;color:var(--faint)}
+  td .emp.link b{cursor:pointer}td .emp.link:hover b{color:var(--accent)}
+  .eid{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+  .pill i{width:6px;height:6px;border-radius:50%}
+  .pill.ok{color:var(--green);background:rgba(83,185,135,.08)}.pill.ok i{background:var(--green)}
+  .pill.warn{color:var(--accent);background:var(--accent-dim)}.pill.warn i{background:var(--accent)}
+  .pill.idle{color:var(--muted);background:rgba(138,147,166,.08)}.pill.idle i{background:var(--steel)}
+  .pill.bad{color:var(--red);background:rgba(229,72,77,.1)}.pill.bad i{background:var(--red)}
+  .cat{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted)}
+  .cat .sw{width:8px;height:8px;border-radius:2px}
+  .tbl-actions{display:flex;gap:6px}
+  .tbl-actions button{font-family:var(--mono);font-size:10px;padding:3.5px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:#12161C;color:var(--muted)}
+  .tbl-actions button:hover{color:var(--text);border-color:#2C3542}
+  .tbl-actions button.acc:hover{color:var(--accent);border-color:var(--accent-line)}
+  .tbl-actions button.rm:hover{color:var(--red);border-color:#3A2226}
+  .empty-row td{text-align:center;color:var(--faint);font-family:var(--mono);font-size:11px;padding:22px}
+
+  /* ---------- approvals / misc ---------- */
+  .apv .item{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line-soft)}
+  .apv .item:last-child{border-bottom:none}
+  .apv b{font-size:12px;font-weight:600;display:block}
+  .apv span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .apv .acts{margin-left:auto;display:flex;gap:6px}
+  .apv button{font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:#12161C;color:var(--muted)}
+  .apv button.ok:hover{color:var(--green);border-color:rgba(83,185,135,.4)}
+  .apv button.no:hover{color:var(--red);border-color:rgba(229,72,77,.4)}
+  .apv .empty{padding:18px 6px;color:var(--faint);font-size:12px;font-family:var(--mono)}
+  .progress{height:7px;background:#1A2027;border-radius:6px;overflow:hidden;flex:1;max-width:260px}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+  .chip{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:#12161C;white-space:nowrap}
+  .chip b{color:var(--text)}
+  .slip-line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px;color:var(--muted)}
+  .slip-line b{font-family:var(--mono);color:var(--text)}
+
+  /* ---------- forms & modal ---------- */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;background:#0F1319;border:1px solid var(--line);border-radius:7px;color:var(--text);padding:8px 10px;font-family:var(--sans);font-size:12.5px;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--accent-line)}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal-back{position:fixed;inset:0;background:rgba(5,8,12,.72);backdrop-filter:blur(3px);z-index:100;display:none;place-items:start center;padding:8vh 20px 20px;overflow:auto}
+  .modal-back.open{display:grid}
+  .modal{background:#12161C;border:1px solid #262E39;border-radius:12px;width:min(540px,100%);box-shadow:0 24px 64px rgba(0,0,0,.55)}
+  .modal-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line-soft)}
+  .modal-h b{font-size:13.5px}
+  .modal-h button{background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px}
+  .modal-b{padding:16px 18px;max-height:62vh;overflow:auto}
+  .modal-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line-soft)}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:12px;margin:10px 0}
+  .kv .k{color:var(--faint)}.kv .v{color:var(--text);font-weight:500;text-align:right;font-family:var(--mono);font-size:11.5px}
+  .swatches{display:flex;gap:10px}
+  .swatch{width:26px;height:26px;border-radius:8px;cursor:pointer;border:2px solid transparent}
+  .swatch.on{border-color:#E7EAF0}
+  .view{display:none}.view.active{display:block}
+  .pagefoot{display:flex;gap:18px;align-items:center;padding:14px 2px 2px;color:var(--faint);font-family:var(--mono);font-size:10px;letter-spacing:.3px;flex-wrap:wrap}
+  .pagefoot .sep{width:1px;height:10px;background:var(--line)}
+  .toast{position:fixed;bottom:20px;right:20px;background:#171C24;border:1px solid #2A3340;border-left:3px solid var(--accent);border-radius:9px;padding:11px 16px;font-size:12.5px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:300;opacity:0;transform:translateY(8px);transition:all .25s;max-width:360px}
+  .toast.show{opacity:1;transform:none}
+  .toast b{color:var(--accent)}
+  @media (max-width:1280px){.kpis{grid-template-columns:repeat(3,1fr)}.grid-main,.grid-2{grid-template-columns:1fr}.grid-row2,.cards4{grid-template-columns:1fr 1fr}}
+  @media (max-width:820px){.app{grid-template-columns:1fr}.sidebar{display:none}.search{display:none}.kpis,.grid-row2,.cards4{grid-template-columns:1fr}}
+  @media print{.sidebar,.topbar,.toolbar,.pager,.seg,.tbl-actions,.btn{display:none!important}.app{display:block}.panel{break-inside:avoid;border-color:#333}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V6l8 8 8-8v14"/></svg></div>
+      <div><h1 id="brandName">Meridian Group</h1><span>FINANCE CONSOLE</span></div>
+    </div>
+    <nav>
+      <div class="nav-label">Workspace</div>
+      <div class="nav-item active" data-act="go" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview<span class="nav-badge hide" id="bd-apv">0</span></div>
+      <div class="nav-item" data-act="go" data-view="payroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10.5h20"/><path d="M6 15h4"/></svg>Payroll</div>
+      <div class="nav-item" data-act="go" data-view="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9.5 8h5M9.5 12h5"/></svg>Expenses<span class="nav-badge hide" id="bd-tx">0</span></div>
+      <div class="nav-item" data-act="go" data-view="employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M15 3.13a4 4 0 0 1 0 7.75"/></svg>Employees</div>
+      <div class="nav-item" data-act="go" data-view="vendors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Vendors</div>
+      <div class="nav-label">Governance</div>
+      <div class="nav-item" data-act="go" data-view="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="20" x2="12" y2="11"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="15"/></svg>Reports</div>
+      <div class="nav-item" data-act="go" data-view="compliance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Compliance<span class="nav-badge hide" id="bd-comp">0</span></div>
+      <div class="nav-item" data-act="go" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Settings</div>
+    </nav>
+    <div class="side-foot">
+      <div class="user"><div class="avatar">IQ</div><div><b>Imran Qureshi</b><span>Finance Lead · FFC-2</span></div></div>
+      <div class="build">console v3.1.0 · build 4a02c9</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="crumb" id="crumb">FINANCE&nbsp;&nbsp;/&nbsp;&nbsp;<b>Overview</b></div>
+      <div class="search"><input id="globalSearch" placeholder="Search employees…  (Enter)"><kbd>/</kbd></div>
+      <div class="period-pill" id="fyPill">FY 2025–26 · SEP</div>
+      <button class="icon-btn" data-act="bell" title="Notifications"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="dot"></i></button>
+      <button class="btn" data-act="print-all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Export</button>
+      <button class="btn primary" data-act="new-entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New entry</button>
+    </div>
+
+    <section class="view active" data-view="overview" id="v-overview"></section>
+    <section class="view" data-view="payroll"    id="v-payroll"></section>
+    <section class="view" data-view="expenses"   id="v-expenses"></section>
+    <section class="view" data-view="employees"  id="v-employees"></section>
+    <section class="view" data-view="vendors"    id="v-vendors"></section>
+    <section class="view" data-view="reports"    id="v-reports"></section>
+    <section class="view" data-view="compliance" id="v-compliance"></section>
+    <section class="view" data-view="settings"   id="v-settings"></section>
+  </main>
+</div>
+
+<div class="modal-back" id="modal">
+  <div class="modal">
+    <div class="modal-h"><b id="mTitle"></b><button data-act="close-modal">×</button></div>
+    <div class="modal-b" id="mBody"></div>
+    <div class="modal-f" id="mFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   SEED DATA
+================================================================ */
+const KEY='meridian.v3';
+const HIST_M=['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
+const HIST_KEYS=['2024-10','2024-11','2024-12','2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08'];
+const HIST_PAY=[27.6,27.8,29.4,28.0,28.3,30.7,30.1,30.3,30.9,30.6,30.4];
+const HIST_OPEX=[19.2,19.9,23.1,18.5,19.8,20.8,22.3,20.4,23.6,22.0,20.3];
+const HIST_REV=[53.0,54.7,61.2,51.2,54.0,56.4,58.2,54.6,60.0,56.7,58.6];
+const SEP_REV=57.4;
+const CASH=[43.5,45.4,48.9,49.6,51.9,54.2,56.5,57.8,60.2,61.5,63.9,66.3];
+const HIST_HC=[204,204,206,206,207,208,209,209,211,212,213];
+const CAT_COLORS={'Logistics & Fleet':'#F2B33D','Rent & Facilities':'#6E9BC5','Software & IT':'#53B987','Marketing & Ads':'#C47F6B','Utilities & Fuel':'#8A93A6','Professional Fees':'#A9B260','Travel':'#4FB3A9','Repairs & Maint.':'#B0A18F','Staff Welfare & Medical':'#C98FA6'};
+const CATS=Object.keys(CAT_COLORS);
+const DEPTS=['Engineering','Operations','Sales','Finance','Marketing','HR & Admin'];
+const ROLE_J={Engineering:['Software Engineer','QA Engineer','Jr. Developer','Data Analyst','Support Engineer','Product Designer'],Operations:['Ops Executive','Fleet Coordinator','Inventory Analyst','Warehouse Assistant','Logistics Planner'],Sales:['Sales Executive','SDR','Account Coordinator'],Finance:['Accountant','AP Officer','AR Officer','Finance Assistant'],Marketing:['Marketing Executive','Content Associate','SEO Specialist'],'HR & Admin':['HR Executive','Recruiter','Admin Officer','Front Desk Executive']};
+const ROLE_S={Engineering:['Sr. Software Engineer','DevOps Engineer','Engineering Manager','SRE','Sr. Data Analyst','Principal Engineer'],Operations:['Warehouse Supervisor','Operations Manager','Maintenance Lead','Regional Ops Manager'],Sales:['Key Account Manager','Regional Sales Manager','Sr. Account Executive'],Finance:['Financial Analyst','Sr. Accountant','Controller','Finance Manager'],Marketing:['Performance Marketer','Brand Manager','Growth Lead'],'HR & Admin':['HR Business Partner','Compensation Analyst','Office Administrator','HR Manager']};
+const FIRST=['Ayesha','Hamza','Bilal','Fatima','Usman','Zainab','Ahmed','Sana','Owais','Mariam','Daniyal','Rabia','Kamran','Hira','Faisal','Nida','Taimur','Mehak','Saad','Iqra','Junaid','Amna','Hassan','Zoya','Shahmir','Kiran','Areeba','Fahad','Maha','Tabish','Samreen','Arsalan','Bushra','Naveed','Tooba','Khizer','Anum','Waleed','Emaan','Rizwan','Mahnoor','Uzair','Sadia','Talha','Danish','Noor','Imran','Hafsa'];
+const LAST=['Siddiqui','Tariq','Chaudhry','Raza','Ghani','Malik','Nawaz','Iqbal','Khan','Yousuf','Sheikh','Anwar','Butt','Shahid','Mehmood','Farooq','Qureshi','Baig','Hashmi','Zaidi','Durrani','Lodhi','Awan','Gondal','Sethi','Abbasi','Jilani','Sulehri','Kayani','Bhagwagar'];
+const M3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function lcg(seed){let s=seed;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function genAcc(r){return 'PK'+(20+Math.floor(r()*9))+'MEZN000'+String(Math.floor(r()*1e8)).padStart(8,'0')}
+
+function seedEmployees(){
+  const hand=[
+    {id:'EMP-1042',name:'Ayesha Siddiqui',role:'Sr. Backend Engineer',dept:'Engineering',gross:412000,status:'Active',joined:'Mar 2021'},
+    {id:'EMP-1078',name:'Hamza Tariq',role:'DevOps Engineer',dept:'Engineering',gross:358000,status:'Active',joined:'Jun 2022'},
+    {id:'EMP-0931',name:'Bilal Chaudhry',role:'Engineering Manager',dept:'Engineering',gross:485000,status:'Active',joined:'Jan 2019'},
+    {id:'EMP-1210',name:'Fatima Raza',role:'QA Engineer',dept:'Engineering',gross:196000,status:'Probation',joined:'Jul 2025'},
+    {id:'EMP-1147',name:'Usman Ghani',role:'Data Analyst',dept:'Engineering',gross:172000,status:'Active',joined:'Feb 2024'},
+    {id:'EMP-1103',name:'Zainab Malik',role:'Product Designer',dept:'Engineering',gross:214000,status:'Active',joined:'Nov 2023'},
+    {id:'EMP-0864',name:'Sana Iqbal',role:'Warehouse Supervisor',dept:'Operations',gross:118000,status:'On leave',joined:'Apr 2018'},
+    {id:'EMP-0952',name:'Owais Khan',role:'Fleet Coordinator',dept:'Operations',gross:104000,status:'Active',joined:'Sep 2020'},
+    {id:'EMP-0789',name:'Daniyal Sheikh',role:'Operations Manager',dept:'Operations',gross:268000,status:'Active',joined:'May 2017'},
+    {id:'EMP-1188',name:'Mariam Yousuf',role:'Account Executive',dept:'Sales',gross:186000,status:'Active',joined:'Aug 2024'},
+    {id:'EMP-0903',name:'Ahmed Nawaz',role:'Regional Sales Manager',dept:'Sales',gross:322000,status:'Active',joined:'Oct 2020'},
+    {id:'EMP-1055',name:'Rabia Anwar',role:'Financial Analyst',dept:'Finance',gross:158000,status:'Active',joined:'Mar 2022'},
+    {id:'EMP-0712',name:'Kamran Butt',role:'Controller',dept:'Finance',gross:396000,status:'Active',joined:'Feb 2016'},
+    {id:'EMP-1234',name:'Nida Farooq',role:'Performance Marketer',dept:'Marketing',gross:178000,status:'Active',joined:'Jan 2025'},
+    {id:'EMP-1021',name:'Faisal Mehmood',role:'HR Business Partner',dept:'HR & Admin',gross:164000,status:'Active',joined:'Jul 2021'},
+    {id:'EMP-0876',name:'Hira Shahid',role:'Office Administrator',dept:'HR & Admin',gross:92000,status:'Active',joined:'Dec 2019'},
+  ];
+  const r=lcg(20250917);
+  const dq=shuffle([].concat(...DEPTS.map(d=>Array(({Engineering:64,Operations:59,Sales:34,Finance:14,Marketing:15,'HR & Admin':12})[d]).fill(d))),r);
+  const bq=shuffle([].concat(...[[0,40],[1,75],[2,46],[3,26],[4,7],[5,4]].map(([b,c])=>Array(c).fill(b))),r);
+  const RANGE=[[38000,68000],[76000,108000],[126000,172000],[205000,262000],[310000,390000],[455000,505000]];
+  const out=[...hand];
+  for(let i=0;i<198;i++){
+    const b=bq[i],d=dq[i],pool=b>=3?ROLE_S[d]:ROLE_J[d];
+    const role=pool[Math.floor(r()*pool.length)];
+    const [lo,hi]=RANGE[b], gross=Math.round((lo+r()*(hi-lo))/1000)*1000;
+    const fn=FIRST[(i*7+3)%FIRST.length], ln=LAST[(i*11+5)%LAST.length];
+    const st=r()<0.035?'Probation':r()<0.05?'On leave':'Active';
+    out.push({id:'EMP-'+(1150+i),name:fn+' '+ln,role,dept:d,gross,status:st,joined:M3[Math.floor(r()*12)]+' '+(2019+Math.floor(r()*7)),email:(fn+'.'+ln).toLowerCase()+'@meridiangrp.com',acc:genAcc(r)});
+  }
+  out.forEach(e=>{e.email=e.email||((e.name.split(' ')[0]+'.'+(e.name.split(' ')[1]||'x')).toLowerCase()+'@meridiangrp.com');e.acc=e.acc||genAcc(lcg(e.id.length*97))});
+  return out;
+}
+function seedTxns(){
+  const T=(d,v,c,a,m,s,i)=>({id:'TX-'+(2100+i),date:d,vendor:v,category:c,amount:a,method:m,status:s});
+  return [
+    T('2025-09-30','Oyster Bay Properties','Rent & Facilities',3660000,'Bank transfer','Posted',1),
+    T('2025-09-30','Port Qasim Logistics Park','Rent & Facilities',2400000,'Bank transfer','Posted',2),
+    T('2025-09-29','PSO Pakistan','Logistics & Fleet',2100000,'Bank transfer','Posted',3),
+    T('2025-09-29','Hino Pak Leasing','Logistics & Fleet',1240000,'Bank transfer','Posted',4),
+    T('2025-09-28','EY Ford Rhodes','Professional Fees',1250000,'Bank transfer','Pending',5),
+    T('2025-09-28','K-Electric','Utilities & Fuel',812400,'Bank transfer','Posted',6),
+    T('2025-09-27','Meta Platforms','Marketing & Ads',731200,'Corporate card','Posted',7),
+    T('2025-09-26','Hanif Enterprises','Logistics & Fleet',3200000,'Bank transfer','Pending',8),
+    T('2025-09-25','EFU General Insurance','Professional Fees',420000,'Bank transfer','Posted',9),
+    T('2025-09-25','Shell Fleet Card','Logistics & Fleet',358600,'Fuel card','Posted',10),
+    T('2025-09-24','Securitas Pakistan','Rent & Facilities',380000,'Bank transfer','Posted',11),
+    T('2025-09-23','Aga Khan Hospital','Staff Welfare & Medical',310000,'Bank transfer','Posted',12),
+    T('2025-09-23','HRSG Recruiters','Professional Fees',286000,'Bank transfer','Pending',13),
+    T('2025-09-22','TCS Overnight','Logistics & Fleet',264800,'Bank transfer','Posted',14),
+    T('2025-09-21','Computer Zone','Software & IT',445000,'Corporate card','Posted',15),
+    T('2025-09-20','Sarwar Travels','Travel',148900,'Bank transfer','Posted',16),
+    T('2025-09-19','LinkedIn Ads','Marketing & Ads',214700,'Corporate card','Pending',17),
+    T('2025-09-18','Amazon Web Services','Software & IT',486300,'Corporate card','Posted',18),
+    T('2025-09-17','Vellani & Vellani','Professional Fees',350000,'Bank transfer','Posted',19),
+    T('2025-09-16','Sui Southern Gas','Utilities & Fuel',64200,'Bank transfer','Posted',20),
+    T('2025-09-15','Google Workspace','Software & IT',96400,'Corporate card','Posted',21),
+    T('2025-09-15','Nadir & Sons','Repairs & Maint.',87300,'Cash','Posted',22),
+    T('2025-09-14','PTCL','Software & IT',91000,'Bank transfer','Posted',23),
+    T('2025-09-12','Jubilee Life','Staff Welfare & Medical',288000,'Bank transfer','Posted',24),
+    T('2025-09-11','NHA Toll Account','Logistics & Fleet',118000,'Bank transfer','Posted',25),
+    T('2025-09-10','Sprint Facility Care','Rent & Facilities',62500,'Cash','Posted',26),
+    T('2025-08-30','PSO Pakistan','Logistics & Fleet',1950000,'Bank transfer','Posted',27),
+    T('2025-08-29','K-Electric','Utilities & Fuel',784200,'Bank transfer','Posted',28),
+    T('2025-08-28','Meta Platforms','Marketing & Ads',668000,'Corporate card','Posted',29),
+  ];
+}
+function seedVendors(){
+  const V=(n,c,ct,ph,em,sn,tr,i)=>({id:'VND-'+(300+i),name:n,category:c,contact:ct,phone:ph,email:em,since:sn,terms:tr});
+  return [
+    V('Oyster Bay Properties','Rent & Facilities','Adnan Rizvi','+92 21 3456 7890','leases@oysterbay.pk','2019','Net 7',1),
+    V('Port Qasim Logistics Park','Rent & Facilities','Sobia Anis','+92 21 3402 1122','admin@pqlp.pk','2021','Net 15',2),
+    V('PSO Pakistan','Logistics & Fleet','Fahad Munir','+92 21 111 776 776','fleet@pso.pk','2018','Net 30',3),
+    V('Hino Pak Leasing','Logistics & Fleet','Rukhsana J.','+92 21 3453 6610','leasing@hinopak.pk','2020','Net 30',4),
+    V('EY Ford Rhodes','Professional Fees','Arsalan Hameed','+92 21 3456 0100','audit@ey.pk','2016','Net 30',5),
+    V('K-Electric','Utilities & Fuel','—','118','care@ke.com.pk','2015','Due on receipt',6),
+    V('Meta Platforms','Marketing & Ads','—','—','ads-support@meta.com','2022','Card',7),
+    V('Hanif Enterprises','Logistics & Fleet','Hanif Bhatti','+92 300 8241 907','hanif.ent@gmail.com','2019','Net 15',8),
+    V('EFU General Insurance','Professional Fees','Zeba Tariq','+92 21 3562 0110','corp@efuinsurance.pk','2017','Annual',9),
+    V('Shell Fleet Card','Logistics & Fleet','—','—','fleetcard@shell.pk','2021','Card',10),
+    V('Securitas Pakistan','Rent & Facilities','Imran Yazdani','+92 21 3455 9021','ops@securitas.pk','2020','Net 30',11),
+    V('Aga Khan Hospital','Staff Welfare & Medical','Corporate Desk','+92 21 111 253 253','corp@akh.edu.pk','2018','Net 30',12),
+    V('HRSG Recruiters','Professional Fees','Mahvish Raza','+92 21 3454 2200','talent@hrsg.pk','2023','Net 15',13),
+    V('TCS Overnight','Logistics & Fleet','Adeel Sheikh','+92 21 111 123 456','corp@tcs.pk','2015','Net 15',14),
+    V('Computer Zone','Software & IT','Yasir Habib','+92 21 3455 3311','sales@czone.pk','2019','Net 15',15),
+    V('Sarwar Travels','Travel','Sarwar Ali','+92 300 221 4567','sarwar.travels@gmail.com','2016','Net 15',16),
+    V('LinkedIn Ads','Marketing & Ads','—','—','—','2023','Card',17),
+    V('Amazon Web Services','Software & IT','—','—','aws-billing@amazon.com','2021','Card',18),
+    V('Vellani & Vellani','Professional Fees','Sameena Vellani','+92 21 3561 2200','legal@vandv.pk','2015','Net 30',19),
+    V('Sui Southern Gas','Utilities & Fuel','—','119','customer@ssgc.pk','2015','Due on receipt',20),
+    V('Google Workspace','Software & IT','—','—','billing@google.com','2020','Card',21),
+    V('Nadir & Sons','Repairs & Maint.','Nadir Qadri','+92 321 224 8890','nadirsons.pk@gmail.com','2017','Cash',22),
+    V('PTCL','Software & IT','—','1218','care@ptcl.net.pk','2015','Net 15',23),
+    V('Jubilee Life','Staff Welfare & Medical','Group Desk','+92 21 3560 0060','group@jubileelife.com','2019','Annual',24),
+    V('NHA Toll Account','Logistics & Fleet','—','—','—','2022','Prepaid',25),
+    V('Sprint Facility Care','Rent & Facilities','Kamila Sohail','+92 21 3456 7788','sprint@facility.pk','2022','Net 15',26),
+  ];
+}
+function seedCompliance(){
+  return [
+    {id:'c1',t:'Withholding tax — salaries',auth:'FBR',period:'Sep 2025',due:'2025-10-15',amount:4186000,status:'Pending'},
+    {id:'c2',t:'EOBI contribution',auth:'EOBI',period:'Sep 2025',due:'2025-10-15',amount:640200,status:'Pending'},
+    {id:'c3',t:'SESSI contribution',auth:'SESSI',period:'Sep 2025',due:'2025-10-15',amount:301500,status:'Pending'},
+    {id:'c4',t:'Sales tax return (STR)',auth:'FBR',period:'Sep 2025',due:'2025-10-18',amount:1874300,status:'Pending'},
+    {id:'c5',t:'WHT on services',auth:'FBR',period:'Sep 2025',due:'2025-10-15',amount:684000,status:'Paid'},
+    {id:'c6',t:'Provincial sales tax',auth:'SRB',period:'Sep 2025',due:'2025-10-15',amount:412800,status:'Pending'},
+    {id:'c7',t:'SECP annual return (Form A/B)',auth:'SECP',period:'FY 2025',due:'2025-09-30',amount:25000,status:'Overdue'},
+    {id:'c8',t:'Superannuation fund recon',auth:'Internal Trust',period:'Q1 FY26',due:'2025-09-30',amount:0,status:'Paid'},
+  ];
+}
+function seedRuns(){
+  return HIST_KEYS.map((k,i)=>{
+    const gross=HIST_PAY[i]*1e6, ded=Math.round(gross*0.113/10000)*10000;
+    return {key:k,month:fullMonth(k),gross,ded,net:gross-ded,count:HIST_HC[i],date:k+'-28',status:'Paid'};
+  });
+}
+function fullMonth(k){const [y,m]=k.split('-');return M3[+m-1]+' '+y}
+
+/* ================================================================
+   STATE
+================================================================ */
+function seed(){return{
+  settings:{company:'Meridian Industrial Group',currency:'PKR',rate:278.5,fy:'FY 2025–26',accent:'#F2B33D'},
+  employees:seedEmployees(),
+  transactions:seedTxns(),
+  vendors:seedVendors(),
+  compliance:seedCompliance(),
+  runs:seedRuns(),
+  approvals:[
+    {id:'A1',type:'expense',t:'Overtime payout — Warehouse B',meta:'Rs 214,600 · Operations',amount:214600,category:'Staff Welfare & Medical',vendor:'Internal',method:'Bank transfer'},
+    {id:'A2',type:'hire',t:'New hire: Sr. Account Executive',meta:'Rs 245,000/mo · Sales',payload:{name:'Shahmir Ali',role:'Sr. Account Executive',dept:'Sales',gross:245000}},
+    {id:'A3',type:'expense',t:'AWS reserved instance upgrade',meta:'Rs 88,200/mo · Software & IT',amount:88200,category:'Software & IT',vendor:'Amazon Web Services',method:'Corporate card'},
+  ],
+  monthly:{payroll:HIST_PAY,opex:HIST_OPEX,revenue:HIST_REV,cash:CASH,hc:HIST_HC},
+  seq:{emp:1360,tx:2200,vnd:340},
+}}
+let state;
+try{const s=JSON.parse(localStorage.getItem(KEY));state=(s&&s.employees&&s.employees.length)?s:seed()}catch(e){state=seed()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* ================================================================
+   HELPERS
+================================================================ */
+const $=id=>document.getElementById(id);
+const CFG=()=>state.settings;
+function money(v){if(v==null||isNaN(v))return'—';const s=CFG();return s.currency==='USD'?'$'+Math.round(v/s.rate).toLocaleString('en-US'):'Rs '+Math.round(v).toLocaleString('en-PK')}
+function fmtM(v){if(v==null||isNaN(v))return'—';const s=CFG();return s.currency==='USD'?'$'+(v/s.rate).toFixed(2)+'M':'Rs '+v.toFixed(2)+'M'}
+function isoDisp(d){const[m,day]=d.split('-').slice(1);return M3[+m-1]+' '+(+day)}
+const activeEmps=()=>state.employees.filter(e=>e.status==='Active');
+const grossSum=()=>activeEmps().reduce((a,e)=>a+e.gross,0);
+const opexSep=()=>state.transactions.filter(t=>t.date.startsWith('2025-09')).reduce((a,t)=>a+t.amount,0);
+function taxMonthly(g){const a=g*12;let t=0;
+  if(a>600000&&a<=1200000)t=(a-600000)*0.01;
+  else if(a>1200000&&a<=2200000)t=6000+(a-1200000)*0.11;
+  else if(a>2200000&&a<=3200000)t=116000+(a-2200000)*0.235;
+  else if(a>3200000)t=351000+(a-3200000)*0.32;
+  return t/12}
+const calcDed=g=>Math.round(taxMonthly(g)+g*0.01+2000);
+/* revenue now has a live Sep point appended — 12/12 aligned with labels */
+function series(){const g=grossSum()/1e6,op=opexSep()/1e6;
+  return{labels:[...HIST_M,'Sep'],
+    payroll:[...state.monthly.payroll,g],
+    opex:[...state.monthly.opex,op],
+    revenue:[...state.monthly.revenue,SEP_REV],
+    cash:state.monthly.cash}}
+function runFor(k){return state.runs.find(r=>r.key===k)}
+function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400)}
+function dlFile(name,content,mime){const b=new Blob([content],{type:mime||'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
+function dlCSV(name,rows){dlFile(name,rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function printDoc(title,inner){const w=window.open('','_blank','width=840,height=940');
+  w.document.write('<!DOCTYPE html><html><head><title>'+title+'</title><style>body{font-family:Arial,Helvetica;padding:40px;color:#111}h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;margin:22px 0 8px;color:#333}table{width:100%;border-collapse:collapse;margin:14px 0}td,th{border:1px solid #ddd;padding:8px 10px;font-size:13px}th{background:#f4f4f4;text-align:left}.num{text-align:right}.muted{color:#888;font-size:11px}.tot td{font-weight:bold;background:#fafafa}</style></head><body>'+inner+'</body></html>');
+  w.document.close();setTimeout(()=>w.print(),350)}
+
+/* charts */
+if(typeof Chart!=='undefined'){Chart.defaults.font.family="'JetBrains Mono',monospace";Chart.defaults.font.size=10;Chart.defaults.color='#6B7480'}
+const REG={};
+function chart(id,cfg){if(typeof Chart==='undefined')return;if(REG[id]){try{REG[id].destroy()}catch(e){}}const el=$(id);if(!el)return;REG[id]=new Chart(el,cfg)}
+function gradFill(color){return ctx=>{const{chart}=ctx;const{ctx:c,chartArea:a}=chart;if(!a)return'transparent';
+  const g=c.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,color+'3D');g.addColorStop(1,color+'00');return g}}
+function spark(id,data,color){
+  chart(id,{type:'line',
+    data:{labels:data.map((_,i)=>i),datasets:[{
+      data,borderColor:color,borderWidth:1.6,tension:.4,
+      fill:true,backgroundColor:gradFill(color),
+      pointRadius:ctx=>ctx.dataIndex===data.length-1?2.6:0,
+      pointHoverRadius:ctx=>ctx.dataIndex===data.length-1?3.5:0,
+      pointBackgroundColor:color,pointBorderColor:'#12161C',pointBorderWidth:1.5,
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      layout:{padding:{top:3,right:4,bottom:0,left:0}},
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:{display:false},y:{display:false}}}})}
+const GRID={color:'#1B222B',drawTicks:false,border:{display:false}};
+const TIP={backgroundColor:'#1A2028',borderColor:'#2A3340',borderWidth:1,titleColor:'#E7EAF0',bodyColor:'#9AA4B2',padding:10,cornerRadius:6,titleFont:{family:"'Instrument Sans',sans-serif",size:11,weight:'600'},bodyFont:{size:11},boxPadding:4,usePointStyle:true};
+const AC=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#F2B33D';
+function pillFor(s){return s==='Active'?'<span class="pill ok"><i></i>Active</span>':s==='Probation'?'<span class="pill warn"><i></i>Probation</span>':s==='On leave'?'<span class="pill idle"><i></i>On leave</span>':s==='Posted'?'<span class="pill ok"><i></i>Posted</span>':s==='Pending'?'<span class="pill warn"><i></i>Pending</span>':s==='Paid'?'<span class="pill ok"><i></i>Paid</span>':'<span class="pill bad"><i></i>Overdue</span>'}
+function applyAccent(hex){const r=document.documentElement.style;r.setProperty('--accent',hex);r.setProperty('--accent-dim',hex+'1A');r.setProperty('--accent-line',hex+'3D')}
+function updateBadges(){
+  const set=(id,n)=>{const el=$(id);el.textContent=n;el.classList.toggle('hide',n===0)};
+  set('bd-apv',state.approvals.length);
+  set('bd-tx',state.transactions.filter(t=>t.status==='Pending').length);
+  set('bd-comp',state.compliance.filter(c=>c.status!=='Paid').length);
+}
+
+/* ================================================================
+   ROUTER
+================================================================ */
+const CRUMBS={overview:'Overview',payroll:'Payroll',expenses:'Expenses',employees:'Employees',vendors:'Vendors',reports:'Reports',compliance:'Compliance',settings:'Settings'};
+let currentView='overview';
+function go(view){
+  currentView=view;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.dataset.view===view));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));
+  $('crumb').innerHTML='FINANCE&nbsp;&nbsp;/&nbsp;&nbsp;<b>'+CRUMBS[view]+'</b>';
+  window.scrollTo(0,0);
+  try{R[view]()}catch(err){console.error(err);toast('<b>Render error:</b> '+err.message+' — F12 console check karo')}
+}
+
+/* ================================================================
+   MODAL
+================================================================ */
+function openModal(title,body,foot){$('mTitle').textContent=title;$('mBody').innerHTML=body;$('mFoot').innerHTML=foot||'';$('modal').classList.add('open')}
+function closeModal(){$('modal').classList.remove('open')}
+function confirmModal(msg,label,cb){
+  openModal('Please confirm','<p style="color:var(--muted);font-size:13px;line-height:1.6">'+msg+'</p>',
+    '<button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" id="cf-ok">'+label+'</button>');
+  $('cf-ok').onclick=()=>{closeModal();cb()};
+}
+
+/* ================================================================
+   OVERVIEW
+================================================================ */
+function kpiCard(lbl,val,delta,down,good,sparkData,color,i){
+  const arr=down?'<svg viewBox="0 0 8 8" style="transform:rotate(180deg)"><path d="M4 1 7 7H1z" fill="currentColor"/></svg>':'<svg viewBox="0 0 8 8"><path d="M4 1 7 7H1z" fill="currentColor"/></svg>';
+  return '<div class="kpi"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div>'+
+    '<div class="kpi-foot"><div class="delta '+(good?'up':'dn')+'">'+arr+delta+'</div><span class="note">MoM · vs Aug</span></div>'+
+    '<div class="spark"><canvas id="spk'+i+'"></canvas></div></div>';
+}
+const MARKERS={Mar:'Increment cycle',Jun:'Mid-year hiring',Dec:'Annual bonus'};
+const markerPlugin={id:'markers',afterDatasetsDraw(c){
+  const{ctx,chartArea:{top,bottom},scales:{x}}=c;
+  c.data.labels.forEach((lb,i)=>{if(!(lb in MARKERS))return;const px=x.getPixelForValue(i);ctx.save();
+    ctx.setLineDash([3,4]);ctx.strokeStyle=AC()+'59';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();ctx.setLineDash([]);
+    ctx.font="600 9px 'JetBrains Mono'";ctx.fillStyle='#7A6A3F';ctx.textAlign='center';
+    ctx.fillText(MARKERS[lb].toUpperCase(),px,top+10);ctx.restore()})}};
+
+function renderOverview(){
+  const s=series();
+  const pay=s.payroll[11],op=s.opex[11],rev=s.revenue[11];
+  const net=rev-pay-op, netP=s.revenue[10]-s.payroll[10]-s.opex[10];
+  const hc=state.employees.length, hcP=state.monthly.hc[10];
+  const avg=grossSum()/hc, avgP=s.payroll[10]*1e6/state.monthly.hc[10];
+  const pc=(a,b)=>((a-b)/b*100).toFixed(1);
+  const netSeries=s.revenue.map((r,i)=>+(r-s.payroll[i]-s.opex[i]).toFixed(2));
+
+  const kpis=[
+    {l:'Monthly Payroll',v:fmtM(pay),d:pc(pay,s.payroll[10])+'%',down:pay<s.payroll[10],good:pay<=s.payroll[10],sp:s.payroll,c:AC()},
+    {l:'Operating Expense',v:fmtM(op),d:pc(op,s.opex[10])+'%',down:op<s.opex[10],good:op<=s.opex[10],sp:s.opex,c:'#8A93A6'},
+    {l:'Revenue',v:fmtM(rev),d:pc(rev,s.revenue[10])+'%',down:rev<s.revenue[10],good:rev>=s.revenue[10],sp:s.revenue,c:'#6E9BC5'},
+    {l:'Net Cash Flow',v:fmtM(net),d:pc(net,netP)+'%',down:net<netP,good:net>=netP,sp:netSeries,c:'#53B987'},
+    {l:'Avg Gross Salary',v:money(avg),d:pc(avg,avgP)+'%',down:avg<avgP,good:avg>=avgP,sp:s.payroll.map((p,i)=>+(p*1e6/[...state.monthly.hc,hc][i]).toFixed(1)),c:'#8A93A6'},
+    {l:'Headcount',v:String(hc),d:(hc>hcP?'+':'')+(hc-hcP),down:hc<hcP,good:hc>=hcP,sp:[...state.monthly.hc,hc],c:'#53B987'},
+  ];
+  let html='<div class="page-head"><div><h2>Financial Overview</h2><p>Consolidated payroll &amp; operating spend · '+CFG().company+' · Karachi HQ</p></div>'+
+    '<div class="sync"><i></i><span id="clock">Synced</span></div></div>';
+  html+='<section class="kpis">'+kpis.map((k,i)=>kpiCard(k.l,k.v,k.d,k.down,k.good,k.sp,k.c,i)).join('')+'</section>';
+  html+='<section class="grid-main"><div class="panel"><div class="panel-h"><div><div class="t">Payroll vs Operating Expense vs Revenue</div><div class="s">Trailing 12 months · accrual basis</div></div>'+
+    '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="legend" id="mainLegend"></div>'+
+    '<div class="seg" id="rangeSeg"><button data-r="3">3M</button><button data-r="6">6M</button><button data-r="12" class="on">12M</button></div></div></div>'+
+    '<div class="panel-b"><div class="chart-wrap lg"><canvas id="chMain"></canvas></div></div></div>';
+  html+='<div class="col-right"><div class="panel"><div class="panel-h"><div><div class="t">OpEx by Category</div><div class="s">September 2025 · '+fmtM(op)+' total</div></div></div>'+
+    '<div class="panel-b" style="padding-bottom:8px"><div class="chart-wrap md"><canvas id="chDonut"></canvas></div><div class="dlegend" id="donutLegend"></div></div></div>';
+  html+='<div class="panel"><div class="panel-h"><div><div class="t">Pending Approvals</div><div class="s">Routed to Finance Lead</div></div><span class="chip" id="apvCount">'+state.approvals.length+'</span></div><div class="apv" id="apvList"></div></div></div></section>';
+  html+='<section class="grid-row2">'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Gross Salary by Department</div><div class="s">Monthly run-rate · live register</div></div><span class="chip">'+fmtM(grossSum()/1e6)+'</span></div><div class="panel-b"><div class="chart-wrap md"><canvas id="chDept"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Salary Band Distribution</div><div class="s">Headcount per monthly gross band</div></div><span class="chip">'+hc+' HC</span></div><div class="panel-b"><div class="chart-wrap md"><canvas id="chBands"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Cash Position</div><div class="s">Operating accounts · trailing 12M</div></div><span class="chip">'+fmtM(CASH[11])+'</span></div><div class="panel-b"><div class="chart-wrap md"><canvas id="chCash"></canvas></div></div></div></section>';
+  html+='<div class="pagefoot"><span>Figures reconcile with GL #FY25-1193</span><span class="sep"></span><span>Increment cycle budget variance: +2.1% (within tolerance)</span><span class="sep"></span><span>CONFIDENTIAL — INTERNAL USE ONLY</span></div>';
+  $('v-overview').innerHTML=html;
+
+  kpis.forEach((k,i)=>spark('spk'+i,k.sp,k.c));
+  buildMain(12);
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');buildMain(+b.dataset.r)});
+  const agg={};state.transactions.filter(t=>t.date.startsWith('2025-09')).forEach(t=>agg[t.category]=(agg[t.category]||0)+t.amount);
+  const rows=CATS.filter(c=>agg[c]).map(c=>({n:c,v:agg[c]/1e6,c:CAT_COLORS[c]})).sort((a,b)=>b.v-a.v);
+  const tot=rows.reduce((a,r)=>a+r.v,0)||1;
+  chart('chDonut',{type:'doughnut',data:{labels:rows.map(r=>r.n),datasets:[{data:rows.map(r=>r.v),backgroundColor:rows.map(r=>r.c),borderWidth:0,spacing:1.5,hoverOffset:7}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed)+' · '+Math.round(c.parsed/tot*100)+'%'}}}}});
+  $('donutLegend').innerHTML=rows.map((r,i)=>'<div class="row" data-i="'+i+'"><span class="sw" style="background:'+r.c+'"></span><span class="nm">'+r.n+'</span><span class="vv">'+fmtM(r.v)+'</span><span class="pp">'+Math.round(r.v/tot*100)+'%</span></div>').join('');
+  document.querySelectorAll('#donutLegend .row').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;REG.chDonut.toggleDataVisibility(i);REG.chDonut.update();el.classList.toggle('off')});
+  const dp=DEPTS.map(d=>({d,v:activeEmps().filter(e=>e.dept===d).reduce((a,e)=>a+e.gross,0)/1e6})).sort((a,b)=>b.v-a.v);
+  chart('chDept',{type:'bar',data:{labels:dp.map(x=>x.d),datasets:[{data:dp.map(x=>x.v),backgroundColor:AC(),hoverBackgroundColor:AC(),borderRadius:2,barThickness:12}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.x)+' / mo'}}},
+      scales:{x:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'}},y:{grid:{display:false},border:{display:false},ticks:{color:'#9AA4B2',font:{family:"'Instrument Sans'",size:11}}}}}});
+  const BANDS=['<75k','75–125k','125–200k','200–300k','300–450k','450k+'];
+  const bh=[0,0,0,0,0,0];activeEmps().forEach(e=>{const m=e.gross/1000;bh[m<75?0:m<125?1:m<200?2:m<300?3:m<450?4:5]++});
+  const mx=Math.max(...bh);
+  chart('chBands',{type:'bar',data:{labels:BANDS,datasets:[{data:bh,backgroundColor:bh.map(v=>v===mx?AC():'#39434F'),hoverBackgroundColor:'#4A5561',borderRadius:3,categoryPercentage:.72,barPercentage:.85}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+c.parsed.y+' employees'}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:9}}},y:{grid:GRID,border:{display:false}}}}});
+  chart('chCash',{type:'line',data:{labels:s.labels,datasets:[{data:s.cash,borderColor:'#53B987',borderWidth:1.8,pointRadius:0,pointHoverRadius:3.5,tension:.3,fill:true,backgroundColor:'rgba(83,185,135,.09)'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:6}},y:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'},grace:'6%'}}}});
+  renderApvList();
+  tickClock();
+}
+function buildMain(range){
+  const s=series(),cut=12-range,L=s.labels.slice(cut);
+  const mainColors=['#6E9BC5','#8A93A6',AC()];
+  chart('chMain',{type:'line',plugins:[markerPlugin],data:{
+      labels:L,datasets:[
+        {label:'Revenue',data:s.revenue.slice(cut),borderColor:'#6E9BC5',borderWidth:1.5,pointRadius:0,pointHoverRadius:3.5,tension:.3,fill:false},
+        {label:'OpEx',data:s.opex.slice(cut),borderColor:'#8A93A6',borderWidth:1.5,pointRadius:0,pointHoverRadius:3.5,tension:.3,fill:false,borderDash:[4,3]},
+        {label:'Payroll',data:s.payroll.slice(cut),borderColor:AC(),borderWidth:2,pointRadius:0,pointHoverRadius:3.5,tension:.3,fill:true,backgroundColor:AC()+'14'}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+c.dataset.label.padEnd(8)+' '+fmtM(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},border:{display:false}},y:{grid:GRID,ticks:{callback:v=>v+'M'},grace:'8%'}}}});
+  $('mainLegend').innerHTML=['Revenue','OpEx','Payroll'].map((n,i)=>'<span class="li" data-i="'+i+'"><span class="sw" style="background:'+mainColors[i]+'"></span>'+n+'</span>').join('');
+  document.querySelectorAll('#mainLegend .li').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.i,vis=REG.chMain.isDatasetVisible(i);REG.chMain.setDatasetVisibility(i,!vis);REG.chMain.update();el.classList.toggle('off',vis)});
+}
+function renderApvList(){
+  const el=$('apvList');if(!el)return;
+  $('apvCount').textContent=state.approvals.length;
+  el.innerHTML=state.approvals.length?state.approvals.map(a=>
+    '<div class="item"><div><b>'+a.t+'</b><span>'+a.meta+'</span></div><div class="acts"><button class="ok" data-act="apv-ok" data-id="'+a.id+'">Approve</button><button class="no" data-act="apv-no" data-id="'+a.id+'">Reject</button></div></div>').join('')
+    :'<div class="empty">Queue clear — nothing pending.</div>';
+}
+let clockT;function tickClock(){clearInterval(clockT);const f=()=>{const n=new Date();const el=$('clock');if(el)el.textContent='Synced '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' · today'};f();clockT=setInterval(f,30000)}
+function approveApv(id){
+  const a=state.approvals.find(x=>x.id===id);if(!a)return;
+  if(a.type==='expense'){
+    state.transactions.unshift({id:'TX-'+(state.seq.tx++),date:'2025-09-30',vendor:a.vendor,category:a.category,amount:a.amount,method:a.method,status:'Posted'});
+    toast('<b>Approved &amp; posted:</b> '+a.t+' — '+money(a.amount));
+  }else if(a.type==='hire'){
+    const p=a.payload;
+    state.employees.push({id:'EMP-'+(state.seq.emp++),name:p.name,role:p.role,dept:p.dept,gross:p.gross,status:'Probation',joined:'Sep 2025',email:(p.name.split(' ')[0]+'.'+(p.name.split(' ')[1]||'x')).toLowerCase()+'@meridiangrp.com',acc:genAcc(lcg(state.seq.emp))});
+    toast('<b>Approved:</b> '+p.name+' added to register (probation).');
+  }
+  state.approvals=state.approvals.filter(x=>x.id!==id);
+  persist();updateBadges();renderApvList();
+}
+function rejectApv(id){const a=state.approvals.find(x=>x.id===id);state.approvals=state.approvals.filter(x=>x.id!==id);persist();updateBadges();renderApvList();toast('<b>Rejected:</b> '+(a?a.t:'item'))}
+
+/* ================================================================
+   PAYROLL VIEW
+================================================================ */
+const CYCLES=[{k:'2025-09',m:'September 2025'},{k:'2025-08',m:'August 2025'},{k:'2025-07',m:'July 2025'},{k:'2025-06',m:'June 2025'},{k:'2025-05',m:'May 2025'},{k:'2025-04',m:'April 2025'}];
+let payCycle='2025-09',payPage=0;
+function renderPayrollView(){
+  const cyc=CYCLES.find(c=>c.k===payCycle);
+  const run=runFor(payCycle);
+  const gross=run?run.gross:grossSum();
+  const ded=run?run.ded:activeEmps().reduce((a,e)=>a+calcDed(e.gross),0);
+  const net=run?run.net:gross-ded;
+  const count=run?run.count:activeEmps().length;
+  let h='<div class="page-head"><div><h2>Payroll</h2><p>Gross-to-net processing · cycle: '+cyc.m+'</p></div><div class="toolbar">'+
+    '<select class="mini" data-flt="pay-cycle">'+CYCLES.map(c=>'<option value="'+c.k+'"'+(c.k===payCycle?' selected':'')+'>'+c.m+'</option>').join('')+'</select>'+
+    (run?'<button class="btn" data-act="bank-advice" data-key="'+run.key+'">Bank advice (CSV)</button>'
+        :'<button class="btn primary" data-act="run-payroll" data-key="2025-09">Run payroll — Sep 2025</button>')+
+    '<button class="btn" data-act="csv-register">Register CSV</button>'+(run?'<span class="pill ok"><i></i>Posted</span>':'<span class="pill warn"><i></i>Draft</span>')+'</div></div>';
+  h+='<section class="cards4">'+
+    '<div class="mini-kpi"><div class="lbl">Total Gross</div><div class="val">'+money(gross)+'</div><div class="sub">'+count+' employees</div></div>'+
+    '<div class="mini-kpi"><div class="lbl">Total Deductions</div><div class="val" style="color:var(--red)">'+money(ded)+'</div><div class="sub">tax + EOBI + insurance</div></div>'+
+    '<div class="mini-kpi"><div class="lbl">Net Disbursed</div><div class="val" style="color:var(--green)">'+money(net)+'</div><div class="sub">'+(run?'bank file ready':'est. — not posted')+'</div></div>'+
+    '<div class="mini-kpi"><div class="lbl">Avg Net / Employee</div><div class="val">'+money(net/count)+'</div><div class="sub">'+(net/gross*100).toFixed(1)+'% of gross</div></div></section>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div><div class="t">Payroll Register — '+cyc.m+'</div><div class="s">Income tax per FBR FY25 slabs · EOBI 1% · group insurance Rs 2,000</div></div><span class="count" id="payCount"></span></div>'+
+    '<div class="table-scroll"><table><thead><tr><th>Emp ID</th><th>Employee</th><th>Department</th><th class="num">Gross</th><th class="num">Income Tax</th><th class="num">EOBI</th><th class="num">Other</th><th class="num">Net Pay</th><th></th></tr></thead><tbody id="payBody"></tbody></table></div>'+
+    '<div style="display:flex;justify-content:flex-end;padding:10px 16px"><div class="pager"><button data-act="pg" data-t="pay" data-d="-1" id="payPrev">‹</button><span id="payPg"></span><button data-act="pg" data-t="pay" data-d="1" id="payNext">›</button></div></div></div>';
+  h+='<div class="col-right"><div class="panel"><div class="panel-h"><div><div class="t">Payroll Trend</div><div class="s">Trailing 12 months</div></div></div><div class="panel-b"><div class="chart-wrap sm"><canvas id="chPayTrend"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Cycle History</div><div class="s">'+state.runs.length+' posted runs</div></div></div><div class="panel-b" style="max-height:236px;overflow:auto"><table style="font-size:11.5px"><thead><tr><th>Cycle</th><th class="num">Net</th><th>Status</th></tr></thead><tbody>'+
+    [...state.runs].sort((a,b)=>b.key<a.key?-1:1).slice(0,8).map(r=>'<tr><td><span class="eid">'+r.month+'</span></td><td class="num">'+money(r.net)+'</td><td>'+pillFor('Paid')+'</td></tr>').join('')+
+    '</tbody></table></div></div></div></section>';
+  $('v-payroll').innerHTML=h;
+  chart('chPayTrend',{type:'line',data:{labels:series().labels,datasets:[{data:series().payroll,borderColor:AC(),borderWidth:1.8,pointRadius:0,pointHoverRadius:3,tension:.3,fill:true,backgroundColor:AC()+'14'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:6}},y:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'}}}}});
+  refreshPayTable();
+}
+function refreshPayTable(){
+  const size=12,emps=[...state.employees].sort((a,b)=>b.gross-a.gross);
+  const pages=Math.max(1,Math.ceil(emps.length/size));payPage=Math.min(Math.max(0,payPage),pages-1);
+  const slice=emps.slice(payPage*size,payPage*size+size);
+  $('payBody').innerHTML=slice.map(e=>{const t=Math.round(taxMonthly(e.gross)),eo=Math.round(e.gross*0.01),o=2000;
+    return '<tr><td><span class="eid">'+e.id+'</span></td><td><div class="emp link" data-act="profile" data-id="'+e.id+'"><b>'+e.name+'</b><span>'+e.role+'</span></div></td><td>'+e.dept+'</td>'+
+    '<td class="num">'+money(e.gross)+'</td><td class="num" style="color:var(--red)">'+money(t)+'</td><td class="num">'+money(eo)+'</td><td class="num">'+money(o)+'</td>'+
+    '<td class="num" style="color:var(--green)">'+money(e.gross-t-eo-o)+'</td><td><div class="tbl-actions"><button class="acc" data-act="payslip" data-id="'+e.id+'">Payslip</button></div></td></tr>'}).join('');
+  $('payCount').textContent=emps.length+' employees · page '+(payPage+1)+'/'+pages;
+  $('payPg').textContent=(payPage+1)+' / '+pages;
+  $('payPrev').disabled=payPage===0;$('payNext').disabled=payPage>=pages-1;
+}
+function runPayroll(key){
+  if(runFor(key)){toast('<b>Cycle already posted.</b>');return}
+  const emps=activeEmps();
+  const gross=emps.reduce((a,e)=>a+e.gross,0);
+  const ded=emps.reduce((a,e)=>a+calcDed(e.gross),0);
+  state.runs.push({key,month:fullMonth(key),gross,ded,net:gross-ded,count:emps.length,date:key+'-30',status:'Paid'});
+  persist();updateBadges();R.payroll();
+  toast('<b>Payroll posted.</b> '+emps.length+' payslips generated · net '+money(gross-ded)+' · bank file ready.');
+}
+function bankAdvice(key){
+  const r=runFor(key);if(!r)return;
+  dlCSV('bank-advice-'+key+'.csv',[['Emp ID','Employee','Account No','Net Pay (PKR)'],
+    ...activeEmps().map(e=>{const d=calcDed(e.gross);return[e.id,e.name,e.acc,e.gross-d]})]);
+  toast('<b>Bank advice exported</b> for '+fullMonth(key)+'.');
+}
+function csvRegister(){dlCSV('payroll-register-sep.csv',[['Emp ID','Name','Dept','Gross','Tax','EOBI','Other','Net'],
+  ...state.employees.map(e=>{const t=Math.round(taxMonthly(e.gross)),eo=Math.round(e.gross*0.01);return[e.id,e.name,e.dept,e.gross,t,eo,2000,e.gross-t-eo-2000]})]);
+  toast('<b>Register exported</b> as CSV.');}
+function payslip(id){
+  const e=state.employees.find(x=>x.id===id);if(!e)return;
+  const t=Math.round(taxMonthly(e.gross)),eo=Math.round(e.gross*0.01),o=2000;
+  const g=e.gross;
+  openModal('Payslip · Sep 2025',
+    '<div class="kv"><span class="k">Employee</span><span class="v">'+e.name+'</span><span class="k">ID</span><span class="v">'+e.id+'</span><span class="k">Department</span><span class="v">'+e.dept+'</span><span class="k">Account</span><span class="v">'+e.acc+'</span></div>'+
+    '<h4 style="margin:14px 0 6px;font-size:11px;color:var(--faint);letter-spacing:1px">EARNINGS</h4>'+
+    '<div class="slip-line"><span>Basic salary (60%)</span><b>'+money(g*0.6)+'</b></div>'+
+    '<div class="slip-line"><span>House rent allowance (25%)</span><b>'+money(g*0.25)+'</b></div>'+
+    '<div class="slip-line"><span>Utilities (10%)</span><b>'+money(g*0.1)+'</b></div>'+
+    '<div class="slip-line"><span>Medical (5%)</span><b>'+money(g*0.05)+'</b></div>'+
+    '<h4 style="margin:14px 0 6px;font-size:11px;color:var(--faint);letter-spacing:1px">DEDUCTIONS</h4>'+
+    '<div class="slip-line"><span>Income tax (FBR FY25)</span><b style="color:var(--red)">−'+money(t)+'</b></div>'+
+    '<div class="slip-line"><span>EOBI (1%)</span><b style="color:var(--red)">−'+money(eo)+'</b></div>'+
+    '<div class="slip-line"><span>Group insurance</span><b style="color:var(--red)">−'+money(o)+'</b></div>'+
+    '<div class="slip-line" style="border-bottom:none;margin-top:8px;font-size:14px"><span><b style="color:var(--text)">Net pay</b></span><b style="color:var(--green);font-size:16px">'+money(g-t-eo-o)+'</b></div>',
+    '<button class="btn" data-act="close-modal">Close</button><button class="btn primary" id="sl-print">Print payslip</button>');
+  $('sl-print').onclick=()=>printDoc('Payslip — '+e.name,
+    '<h1>'+CFG().company+'</h1><div class="muted">Payslip · September 2025 · Confidential</div>'+
+    '<h2>Employee</h2><table><tr><th>ID</th><td>'+e.id+'</td><th>Name</th><td>'+e.name+'</td></tr><tr><th>Department</th><td>'+e.dept+'</td><th>Role</th><td>'+e.role+'</td></tr><tr><th>Account</th><td>'+e.acc+'</td><th>Status</th><td>'+e.status+'</td></tr></table>'+
+    '<h2>Earnings</h2><table><tr><th>Component</th><th class="num">Amount (PKR)</th></tr><tr><td>Basic salary (60%)</td><td class="num">'+Math.round(g*0.6).toLocaleString()+'</td></tr><tr><td>House rent (25%)</td><td class="num">'+Math.round(g*0.25).toLocaleString()+'</td></tr><tr><td>Utilities (10%)</td><td class="num">'+Math.round(g*0.1).toLocaleString()+'</td></tr><tr><td>Medical (5%)</td><td class="num">'+Math.round(g*0.05).toLocaleString()+'</td></tr><tr class="tot"><td>Gross</td><td class="num">'+g.toLocaleString()+'</td></tr></table>'+
+    '<h2>Deductions</h2><table><tr><th>Component</th><th class="num">Amount (PKR)</th></tr><tr><td>Income tax</td><td class="num">'+t.toLocaleString()+'</td></tr><tr><td>EOBI (1%)</td><td class="num">'+eo.toLocaleString()+'</td></tr><tr><td>Group insurance</td><td class="num">2,000</td></tr><tr class="tot"><td>Total deductions</td><td class="num">'+(t+eo+2000).toLocaleString()+'</td></tr></table>'+
+    '<h2>Net pay: PKR '+(g-t-eo-2000).toLocaleString()+'</h2><div class="muted">System generated · no signature required</div>');
+}
+
+/* ================================================================
+   EXPENSES VIEW
+================================================================ */
+let txMonth='2025-09',txCat='All',txSt='All',txQ='',txPage=0;
+function renderExpenses(){
+  const pend=state.transactions.filter(t=>t.status==='Pending');
+  const sepAll=state.transactions.filter(t=>t.date.startsWith('2025-09'));
+  let h='<div class="page-head"><div><h2>Expenses</h2><p>Operating expense ledger · all cost centers</p></div><button class="btn primary" data-act="add-expense">+ Add expense</button></div>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div class="toolbar"><span class="count" id="txCount"></span>'+
+    '<select class="mini" data-flt="tx-month"><option value="all">All months</option><option value="2025-09"'+(txMonth==='2025-09'?' selected':'')+'>Sep 2025</option><option value="2025-08"'+(txMonth==='2025-08'?' selected':'')+'>Aug 2025</option></select>'+
+    '<select class="mini" data-flt="tx-cat"><option>All</option>'+CATS.map(c=>'<option'+(txCat===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+    '<select class="mini" data-flt="tx-st"><option value="All">All statuses</option><option'+(txSt==='Posted'?' selected':'')+'>Posted</option><option'+(txSt==='Pending'?' selected':'')+'>Pending</option></select>'+
+    '<div class="mini-input"><input data-flt="tx-q" placeholder="Vendor…" value="'+txQ+'"></div>'+
+    '<div class="pager"><button data-act="pg" data-t="tx" data-d="-1" id="txPrev">‹</button><span id="txPg"></span><button data-act="pg" data-t="tx" data-d="1" id="txNext">›</button></div></div></div>'+
+    '<div class="table-scroll"><table><thead><tr><th>Date</th><th>ID</th><th>Vendor</th><th>Category</th><th class="num">Amount</th><th>Method</th><th>Status</th><th></th></tr></thead><tbody id="txBody"></tbody></table></div></div>';
+  h+='<div class="col-right">'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">OpEx Trend</div><div class="s">12 months · '+fmtM(series().opex[11])+' this month</div></div></div><div class="panel-b"><div class="chart-wrap sm"><canvas id="chTxTrend"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Category Mix — Sep</div><div class="s">By ledger amount</div></div></div><div class="panel-b"><div class="chart-wrap sm"><canvas id="chTxCat"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Ledger Summary</div></div></div><div class="panel-b">'+
+    '<div class="slip-line"><span>Entries (Sep)</span><b>'+sepAll.length+'</b></div>'+
+    '<div class="slip-line"><span>Accrued total (Sep)</span><b>'+money(sepAll.reduce((a,t)=>a+t.amount,0))+'</b></div>'+
+    '<div class="slip-line"><span>Posted (Sep)</span><b>'+money(sepAll.filter(t=>t.status==='Posted').reduce((a,t)=>a+t.amount,0))+'</b></div>'+
+    '<div class="slip-line"><span>Pending approvals</span><b style="color:var(--accent)">'+pend.length+'</b></div>'+
+    '</div></div></div></section>';
+  $('v-expenses').innerHTML=h;
+  chart('chTxTrend',{type:'line',data:{labels:series().labels,datasets:[{data:series().opex,borderColor:'#8A93A6',borderWidth:1.8,pointRadius:0,pointHoverRadius:3,tension:.3,fill:true,backgroundColor:'rgba(138,147,166,.08)'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:6}},y:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'}}}}});
+  const agg={};sepAll.forEach(t=>agg[t.category]=(agg[t.category]||0)+t.amount);
+  const rows=CATS.filter(c=>agg[c]).map(c=>({c,v:agg[c]/1e6})).sort((a,b)=>b.v-a.v);
+  chart('chTxCat',{type:'bar',data:{labels:rows.map(r=>r.c),datasets:[{data:rows.map(r=>r.v),backgroundColor:rows.map(r=>CAT_COLORS[r.c]),borderRadius:2,barThickness:10}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.x)}}},
+      scales:{x:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'}},y:{grid:{display:false},border:{display:false},ticks:{font:{size:9.5}}}}}});
+  refreshTxTable();
+}
+function txFiltered(){
+  return state.transactions.filter(t=>
+    (txMonth==='all'||t.date.startsWith(txMonth))&&(txCat==='All'||t.category===txCat)&&(txSt==='All'||t.status===txSt)&&
+    (!txQ||t.vendor.toLowerCase().includes(txQ.toLowerCase())));
+}
+function refreshTxTable(){
+  const rows=txFiltered(),size=10,pages=Math.max(1,Math.ceil(rows.length/size));
+  txPage=Math.min(Math.max(0,txPage),pages-1);
+  const slice=rows.slice(txPage*size,txPage*size+size);
+  $('txBody').innerHTML=slice.length?slice.map(t=>'<tr><td><span class="eid">'+isoDisp(t.date)+'</span></td><td><span class="eid">'+t.id+'</span></td>'+
+    '<td style="color:var(--text);font-weight:500">'+t.vendor+'</td><td><span class="cat"><span class="sw" style="background:'+(CAT_COLORS[t.category]||'#8A93A6')+'"></span>'+t.category+'</span></td>'+
+    '<td class="num">'+money(t.amount)+'</td><td style="font-size:11.5px">'+t.method+'</td><td>'+pillFor(t.status)+'</td>'+
+    '<td><div class="tbl-actions">'+(t.status==='Pending'?'<button class="acc" data-act="approve-txn" data-id="'+t.id+'">Approve</button>':'')+'<button class="rm" data-act="del-txn" data-id="'+t.id+'">Del</button></div></td></tr>').join('')
+    :'<tr class="empty-row"><td colspan="8">No matching transactions</td></tr>';
+  const tot=rows.reduce((a,t)=>a+t.amount,0);
+  $('txCount').textContent=rows.length+' entries · '+money(tot);
+  $('txPg').textContent=(txPage+1)+' / '+pages;
+  $('txPrev').disabled=txPage===0;$('txNext').disabled=txPage>=pages-1;
+}
+function expForm(){
+  openModal('Add expense',
+    '<div class="frow"><div class="field"><label>Date</label><input type="date" id="f-date" value="2025-09-30"></div>'+
+    '<div class="field"><label>Amount (PKR)</label><input type="number" id="f-amount" placeholder="e.g. 125000" min="1"></div></div>'+
+    '<div class="field"><label>Vendor</label><input id="f-vendor" list="vl" placeholder="Select or type"><datalist id="vl">'+state.vendors.map(v=>'<option value="'+v.name+'">')+'</datalist></div>'+
+    '<div class="frow"><div class="field"><label>Category</label><select id="f-cat">'+CATS.map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>Method</label><select id="f-method"><option>Bank transfer</option><option>Corporate card</option><option>Fuel card</option><option>Cash</option></select></div></div>'+
+    '<div class="field"><label>Status</label><select id="f-status"><option>Pending</option><option>Posted</option></select></div>',
+    '<button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" id="f-save">Save entry</button>');
+  $('f-save').onclick=()=>{
+    const a=+$('f-amount').value,v=$('f-vendor').value.trim();
+    if(!a||a<=0){toast('<b>Amount required</b> — must be &gt; 0.');return}
+    if(!v){toast('<b>Vendor required.</b>');return}
+    state.transactions.unshift({id:'TX-'+(state.seq.tx++),date:$('f-date').value||'2025-09-30',vendor:v,category:$('f-cat').value,amount:a,method:$('f-method').value,status:$('f-status').value});
+    persist();updateBadges();closeModal();R.expenses();
+    toast('<b>Expense saved:</b> '+v+' · '+money(a));
+  };
+}
+
+/* ================================================================
+   EMPLOYEES VIEW
+================================================================ */
+let empQ='',empDept='All',empSt='All',empPage=0,empSort={key:'gross',dir:-1};
+function renderEmployees(){
+  let h='<div class="page-head"><div><h2>Employees</h2><p>Master register · '+state.employees.length+' records · payroll source of truth</p></div><button class="btn primary" data-act="add-emp">+ Add employee</button></div>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div class="toolbar"><span class="count" id="empCount"></span>'+
+    '<div class="mini-input"><input data-flt="emp-q" placeholder="Name, role, ID…" value="'+empQ+'"></div>'+
+    '<select class="mini" data-flt="emp-dept"><option value="All">All departments</option>'+DEPTS.map(d=>'<option'+(empDept===d?' selected':'')+'>'+d+'</option>').join('')+'</select>'+
+    '<select class="mini" data-flt="emp-st"><option value="All">Any status</option><option'+(empSt==='Active'?' selected':'')+'>Active</option><option'+(empSt==='Probation'?' selected':'')+'>Probation</option><option'+(empSt==='On leave'?' selected':'')+'>On leave</option></select>'+
+    '<div class="pager"><button data-act="pg" data-t="emp" data-d="-1" id="empPrev">‹</button><span id="empPg"></span><button data-act="pg" data-t="emp" data-d="1" id="empNext">›</button></div></div></div>'+
+    '<div class="table-scroll"><table><thead><tr><th>Emp ID</th><th data-act="sort" data-key="name">Employee<span class="arr" id="arr-name"></span></th><th>Department</th>'+
+    '<th data-act="sort" data-key="joined">Joined<span class="arr" id="arr-joined"></span></th><th class="num" data-act="sort" data-key="gross">Gross<span class="arr" id="arr-gross"></span></th><th>Status</th><th></th></tr></thead><tbody id="empBody"></tbody></table></div></div>';
+  h+='<div class="col-right"><div class="panel"><div class="panel-h"><div><div class="t">Headcount by Department</div></div></div><div class="panel-b"><div class="chart-wrap sm"><canvas id="chEmpDept"></canvas></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Register Snapshot</div></div></div><div class="panel-b" id="empStats"></div></div></div></section>';
+  $('v-employees').innerHTML=h;
+  refreshEmpTable();
+  refreshEmpSide();
+}
+function empFiltered(){
+  let rows=state.employees.filter(e=>(empDept==='All'||e.dept===empDept)&&(empSt==='All'||e.status===empSt)&&(!empQ||(e.name+e.role+e.id).toLowerCase().includes(empQ.toLowerCase())));
+  rows=[...rows].sort((a,b)=>{
+    if(empSort.key==='gross')return(a.gross-b.gross)*empSort.dir;
+    if(empSort.key==='name')return a.name.localeCompare(b.name)*empSort.dir;
+    const jd=x=>{const p=x.split(' ');return new Date(+p[1],M3.indexOf(p[0]),1).getTime()};
+    return(jd(a.joined)-jd(b.joined))*empSort.dir});
+  return rows;
+}
+function refreshEmpTable(){
+  const rows=empFiltered(),size=12,pages=Math.max(1,Math.ceil(rows.length/size));
+  empPage=Math.min(Math.max(0,empPage),pages-1);
+  const slice=rows.slice(empPage*size,empPage*size+size);
+  $('empBody').innerHTML=slice.length?slice.map(e=>'<tr><td><span class="eid">'+e.id+'</span></td>'+
+    '<td><div class="emp link" data-act="profile" data-id="'+e.id+'"><b>'+e.name+'</b><span>'+e.role+'</span></div></td><td>'+e.dept+'</td>'+
+    '<td><span class="eid">'+e.joined+'</span></td><td class="num">'+money(e.gross)+'</td><td>'+pillFor(e.status)+'</td>'+
+    '<td><div class="tbl-actions"><button class="acc" data-act="payslip" data-id="'+e.id+'">Slip</button><button data-act="edit-emp" data-id="'+e.id+'">Edit</button><button class="rm" data-act="del-emp" data-id="'+e.id+'">Del</button></div></td></tr>').join('')
+    :'<tr class="empty-row"><td colspan="7">No matching employees — adjust filters</td></tr>';
+  $('empCount').textContent=rows.length+' of '+state.employees.length+' · page '+(empPage+1)+'/'+pages;
+  $('empPg').textContent=(empPage+1)+' / '+pages;
+  $('empPrev').disabled=empPage===0;$('empNext').disabled=empPage>=pages-1;
+  ['name','joined','gross'].forEach(k=>{const el=$('arr-'+k);if(el)el.textContent=empSort.key===k?(empSort.dir>0?'↑':'↓'):''});
+}
+function refreshEmpSide(){
+  const dc=DEPTS.map(d=>({d,n:activeEmps().filter(e=>e.dept===d).length})).sort((a,b)=>b.n-a.n);
+  chart('chEmpDept',{type:'bar',data:{labels:dc.map(x=>x.d),datasets:[{data:dc.map(x=>x.n),backgroundColor:AC(),borderRadius:2,barThickness:11}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+c.parsed.x+' employees'}}},
+      scales:{x:{grid:GRID,border:{display:false}},y:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}}}}});
+  const onLeave=state.employees.filter(e=>e.status==='On leave').length,prob=state.employees.filter(e=>e.status==='Probation').length;
+  $('empStats').innerHTML=
+    '<div class="slip-line"><span>Headcount</span><b>'+state.employees.length+'</b></div>'+
+    '<div class="slip-line"><span>Monthly gross cost</span><b>'+money(grossSum())+'</b></div>'+
+    '<div class="slip-line"><span>Avg gross salary</span><b>'+money(grossSum()/state.employees.length)+'</b></div>'+
+    '<div class="slip-line"><span>Highest paid</span><b>'+money(Math.max(...state.employees.map(e=>e.gross)))+'</b></div>'+
+    '<div class="slip-line"><span>Probation / On leave</span><b>'+prob+' / '+onLeave+'</b></div>';
+}
+function empForm(id){
+  const e=id?state.employees.find(x=>x.id===id):null;
+  openModal(e?'Edit employee — '+e.name:'Add employee',
+    '<div class="frow"><div class="field"><label>Full name</label><input id="f-name" value="'+(e?e.name:'')+'"></div>'+
+    '<div class="field"><label>Role</label><input id="f-role" value="'+(e?e.role:'')+'"></div></div>'+
+    '<div class="frow"><div class="field"><label>Department</label><select id="f-dept">'+DEPTS.map(d=>'<option'+(e&&e.dept===d?' selected':'')+'>'+d+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>Gross salary (PKR / month)</label><input type="number" id="f-gross" value="'+(e?e.gross:'')+'" min="1000"></div></div>'+
+    '<div class="frow"><div class="field"><label>Status</label><select id="f-status">'+['Active','Probation','On leave'].map(s=>'<option'+(e&&e.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>Joined</label><input id="f-joined" value="'+(e?e.joined:'Sep 2025')+'" placeholder="e.g. Mar 2024"></div></div>',
+    '<button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" id="f-save">'+(e?'Save changes':'Add to register')+'</button>');
+  $('f-save').onclick=()=>{
+    const name=$('f-name').value.trim(),role=$('f-role').value.trim(),g=+$('f-gross').value;
+    if(!name||!role){toast('<b>Name and role are required.</b>');return}
+    if(!g||g<1000){toast('<b>Enter a valid gross salary.</b>');return}
+    if(e){Object.assign(e,{name,role,dept:$('f-dept').value,gross:g,status:$('f-status').value,joined:$('f-joined').value});
+      toast('<b>Updated:</b> '+name);}
+    else{state.employees.push({id:'EMP-'+(state.seq.emp++),name,role,dept:$('f-dept').value,gross:g,status:$('f-status').value,joined:$('f-joined').value||'Sep 2025',email:(name.split(' ')[0]+'.'+(name.split(' ')[1]||'x')).toLowerCase()+'@meridiangrp.com',acc:genAcc(lcg(state.seq.emp))});
+      toast('<b>Added:</b> '+name+' · '+money(g)+' / mo');}
+    persist();closeModal();R.employees();updateBadges();
+  };
+}
+function empProfile(id){
+  const e=state.employees.find(x=>x.id===id);if(!e)return;
+  openModal('Employee profile',
+    '<div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><div class="avatar" style="width:44px;height:44px;font-size:14px">'+e.name.split(' ').map(w=>w[0]).join('').slice(0,2)+'</div>'+
+    '<div><b style="font-size:14px">'+e.name+'</b><div style="color:var(--faint);font-size:11.5px">'+e.role+' · '+e.dept+'</div></div><div style="margin-left:auto">'+pillFor(e.status)+'</div></div>'+
+    '<div class="kv"><span class="k">Employee ID</span><span class="v">'+e.id+'</span><span class="k">Joined</span><span class="v">'+e.joined+'</span>'+
+    '<span class="k">Gross salary</span><span class="v">'+money(e.gross)+' / mo</span><span class="k">Est. net pay</span><span class="v">'+money(e.gross-calcDed(e.gross))+'</span>'+
+    '<span class="k">Email</span><span class="v" style="font-size:10.5px">'+(e.email||'—')+'</span><span class="k">Bank account</span><span class="v">'+(e.acc||'—')+'</span></div>',
+    '<button class="btn" data-act="close-modal">Close</button><button class="btn" data-act="payslip" data-id="'+e.id+'">Payslip</button><button class="btn" data-act="edit-emp" data-id="'+e.id+'">Edit</button><button class="btn danger" data-act="del-emp" data-id="'+e.id+'">Remove</button>');
+}
+
+/* ================================================================
+   VENDORS VIEW
+================================================================ */
+let vQ='',vPage=0;
+const vendorSpend=n=>state.transactions.filter(t=>t.vendor===n);
+function renderVendors(){
+  let h='<div class="page-head"><div><h2>Vendors</h2><p>'+state.vendors.length+' active vendors · spend sourced from ledger</p></div><button class="btn primary" data-act="add-vendor">+ Add vendor</button></div>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div class="toolbar"><span class="count" id="vCount"></span>'+
+    '<div class="mini-input"><input data-flt="vendor-q" placeholder="Search vendors…" value="'+vQ+'"></div>'+
+    '<div class="pager"><button data-act="pg" data-t="vnd" data-d="-1" id="vPrev">‹</button><span id="vPg"></span><button data-act="pg" data-t="vnd" data-d="1" id="vNext">›</button></div></div></div>'+
+    '<div class="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Terms</th><th class="num">Txns</th><th class="num">Total Spend</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div></div>';
+  h+='<div class="col-right"><div class="panel"><div class="panel-h"><div><div class="t">Top Vendors by Spend</div><div class="s">All-time ledger</div></div></div><div class="panel-b"><div class="chart-wrap sm"><canvas id="chVend"></canvas></div></div></div></div></section>';
+  $('v-vendors').innerHTML=h;
+  refreshVendTable();
+  const ranked=[...state.vendors].map(v=>({n:v.name,v:vendorSpend(v.name).reduce((a,t)=>a+t.amount,0)/1e6})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,7);
+  chart('chVend',{type:'bar',data:{labels:ranked.map(r=>r.n),datasets:[{data:ranked.map(r=>r.v),backgroundColor:AC(),borderRadius:2,barThickness:10}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:c=>' '+fmtM(c.parsed.x)}}},
+      scales:{x:{grid:GRID,border:{display:false},ticks:{callback:v=>v+'M'}},y:{grid:{display:false},border:{display:false},ticks:{font:{size:9.5}}}}}});
+}
+function refreshVendTable(){
+  const rows=state.vendors.filter(v=>!vQ||v.name.toLowerCase().includes(vQ.toLowerCase()));
+  const size=10,pages=Math.max(1,Math.ceil(rows.length/size));vPage=Math.min(Math.max(0,vPage),pages-1);
+  const slice=rows.slice(vPage*size,vPage*size+size);
+  $('vBody').innerHTML=slice.map(v=>{const tx=vendorSpend(v.name),sp=tx.reduce((a,t)=>a+t.amount,0);
+    return '<tr><td style="color:var(--text);font-weight:500">'+v.name+'</td><td><span class="cat"><span class="sw" style="background:'+(CAT_COLORS[v.category]||'#8A93A6')+'"></span>'+v.category+'</span></td>'+
+    '<td><div class="emp"><b style="font-size:12px">'+v.contact+'</b><span>'+v.email+'</span></div></td><td><span class="eid">'+v.terms+'</span></td>'+
+    '<td class="num">'+tx.length+'</td><td class="num">'+money(sp)+'</td><td><div class="tbl-actions"><button class="rm" data-act="del-vendor" data-id="'+v.id+'">Del</button></div></td></tr>'}).join('');
+  const tot=rows.reduce((a,v)=>a+vendorSpend(v.name).reduce((x,t)=>x+t.amount,0),0);
+  $('vCount').textContent=rows.length+' vendors · '+money(tot)+' spend';
+  $('vPg').textContent=(vPage+1)+' / '+pages;
+  $('vPrev').disabled=vPage===0;$('vNext').disabled=vPage>=pages-1;
+}
+function vendorForm(){
+  openModal('Add vendor',
+    '<div class="field"><label>Vendor name</label><input id="f-vname"></div>'+
+    '<div class="field"><label>Category</label><select id="f-vcat">'+CATS.map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
+    '<div class="frow"><div class="field"><label>Contact person</label><input id="f-vcontact"></div><div class="field"><label>Terms</label><input id="f-vterms" value="Net 30"></div></div>',
+    '<button class="btn" data-act="close-modal">Cancel</button><button class="btn primary" id="f-vsave">Add vendor</button>');
+  $('f-vsave').onclick=()=>{
+    const n=$('f-vname').value.trim();if(!n){toast('<b>Vendor name required.</b>');return}
+    state.vendors.push({id:'VND-'+(state.seq.vnd++),name:n,category:$('f-vcat').value,contact:$('f-vcontact').value||'—',phone:'—',email:'—',since:'2025',terms:$('f-vterms').value||'Net 30'});
+    persist();closeModal();R.vendors();toast('<b>Vendor added:</b> '+n);
+  };
+}
+
+/* ================================================================
+   REPORTS VIEW
+================================================================ */
+let repType='pnl',repMonth='2025-09',lastReport=null;
+function renderReports(){
+  let h='<div class="page-head"><div><h2>Reports</h2><p>Generate, preview, export — currency follows Settings</p></div></div>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div><div class="t">Report Builder</div></div></div><div class="panel-b">'+
+    '<div class="field"><label>Report type</label><select data-flt="rep-type"><option value="pnl"'+(repType==='pnl'?' selected':'')+'>Profit &amp; Loss — trailing 12 months</option><option value="reg"'+(repType==='reg'?' selected':'')+'>Payroll register — selected cycle</option><option value="cat"'+(repType==='cat'?' selected':'')+'>Expense by category — Sep 2025</option><option value="hc"'+(repType==='hc'?' selected':'')+'>Headcount &amp; salary — by department</option></select></div>'+
+    '<div class="field"><label>Cycle / month</label><select data-flt="rep-month">'+CYCLES.map(c=>'<option value="'+c.k+'"'+(repMonth===c.k?' selected':'')+'>'+c.m+'</option>').join('')+'</select></div>'+
+    '<p style="color:var(--faint);font-size:11.5px;line-height:1.7;margin:6px 0 14px" id="repDesc"></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="gen-report">Generate</button><button class="btn" data-act="csv-report">Export CSV</button><button class="btn" data-act="print-report">Print</button></div>'+
+    '</div></div><div class="panel"><div class="panel-h"><div><div class="t">Preview</div><div class="s" id="repMeta">—</div></div></div><div class="table-scroll" style="max-height:480px;overflow:auto" id="repOut"></div></div></section>';
+  $('v-reports').innerHTML=h;
+  repDesc();genReport(true);
+}
+function repDesc(){
+  const d={pnl:'Monthly revenue vs payroll vs OpEx with net margin — full fiscal trailing window.',
+    reg:'Gross-to-net register for the selected cycle (uses posted run if available).',
+    cat:'September ledger grouped by expense category with share of total.',
+    hc:'Live register grouped by department: headcount, gross cost, average salary.'};
+  const el=$('repDesc');if(el)el.textContent=d[repType];
+}
+function buildReport(){
+  const s=series();
+  if(repType==='pnl'){
+    const rows=s.labels.map((m,i)=>{const n=s.revenue[i]-s.payroll[i]-s.opex[i];return[m,Math.round(s.revenue[i]*1e6),Math.round(s.payroll[i]*1e6),Math.round(s.opex[i]*1e6),Math.round(n*1e6),(n/s.revenue[i]*100).toFixed(1)+'%']});
+    return{title:'Profit & Loss — trailing 12 months',head:['Month','Revenue','Payroll','OpEx','Net','Margin'],rows};
+  }
+  if(repType==='reg'){
+    const r=runFor(repMonth),c=fullMonth(repMonth);
+    const rows=state.employees.map(e=>{const t=Math.round(taxMonthly(e.gross)),eo=Math.round(e.gross*0.01);return[e.id,e.name,e.dept,e.gross,t,eo,2000,e.gross-t-eo-2000]});
+    return{title:'Payroll register — '+c+(r?' (posted)':' (live estimate)'),head:['Emp ID','Name','Dept','Gross','Tax','EOBI','Other','Net'],rows};
+  }
+  if(repType==='cat'){
+    const agg={};state.transactions.filter(t=>t.date.startsWith('2025-09')).forEach(t=>agg[t.category]=(agg[t.category]||0)+t.amount);
+    const tot=Object.values(agg).reduce((a,b)=>a+b,0)||1;
+    const rows=CATS.filter(c=>agg[c]).map(c=>[c,agg[c],(agg[c]/tot*100).toFixed(1)+'%']);
+    rows.push(['TOTAL',tot,'100%']);
+    return{title:'Expense by category — Sep 2025',head:['Category','Amount (PKR)','Share'],rows};
+  }
+  const rows=DEPTS.map(d=>{const es=activeEmps().filter(e=>e.dept===d),g=es.reduce((a,e)=>a+e.gross,0);
+    return[d,es.length,g,es.length?Math.round(g/es.length):0]});
+  rows.push(['TOTAL',state.employees.length,grossSum(),Math.round(grossSum()/state.employees.length)]);
+  return{title:'Headcount & salary — by department (live)',head:['Department','Headcount','Gross cost (PKR/mo)','Avg salary'],rows};
+}
+function genReport(silent){
+  lastReport=buildReport();
+  $('repOut').innerHTML='<table><thead><tr>'+lastReport.head.map((h2,i)=>'<th'+(i>0?' class="num"':'')+'>'+h2+'</th>').join('')+'</tr></thead><tbody>'+
+    lastReport.rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i>0?' class="num"':'')+'>'+((i>0&&typeof c==='number')?money(c):c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  $('repMeta').textContent=lastReport.title+' · '+new Date().toLocaleString();
+  if(!silent)toast('<b>Report generated:</b> '+lastReport.title);
+}
+function csvReport(){if(!lastReport){toast('Generate a report first.');return}
+  dlCSV(lastReport.title.replace(/[^\w]+/g,'-').toLowerCase()+'.csv',[lastReport.head,...lastReport.rows]);
+  toast('<b>CSV exported.</b>');}
+function printReport(){if(!lastReport){toast('Generate a report first.');return}
+  printDoc(lastReport.title,'<h1>'+CFG().company+'</h1><h2>'+lastReport.title+'</h2><table><tr>'+lastReport.head.map(h2=>'<th>'+h2+'</th>').join('')+'</tr>'+
+    lastReport.rows.map(r=>'<tr>'+r.map(c=>'<td class="num">'+(typeof c==='number'?c.toLocaleString():c)+'</td>').join('')+'</tr>').join('')+'</table>'+
+    '<div class="muted">Generated '+new Date().toLocaleString()+' · Finance Console v3.1</div>');}
+
+/* ================================================================
+   COMPLIANCE VIEW
+================================================================ */
+function renderCompliance(){
+  const c=state.compliance,paid=c.filter(x=>x.status==='Paid').length;
+  let h='<div class="page-head"><div><h2>Compliance</h2><p>Statutory filings &amp; obligations · Pakistan authorities</p></div>'+
+    '<div style="display:flex;align-items:center;gap:12px"><div class="progress"><i style="width:'+(paid/c.length*100)+'%"></i></div><span class="chip"><b>'+paid+'</b>/'+c.length+' filed</span></div></div>';
+  h+='<div class="panel"><div class="panel-h"><div><div class="t">Obligations</div><div class="s">Toggle status as filings are completed</div></div></div>'+
+    '<div class="table-scroll"><table><thead><tr><th>Obligation</th><th>Authority</th><th>Period</th><th>Due</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>'+
+    c.map(x=>'<tr><td style="color:var(--text);font-weight:500">'+x.t+'</td><td><span class="eid">'+x.auth+'</span></td><td>'+x.period+'</td>'+
+    '<td><span class="eid">'+isoDisp(x.due)+'</span></td><td class="num">'+(x.amount?money(x.amount):'—')+'</td><td>'+pillFor(x.status)+'</td>'+
+    '<td><div class="tbl-actions"><button class="acc" data-act="comp-toggle" data-id="'+x.id+'">'+(x.status==='Paid'?'Reopen':x.status==='Overdue'?'Mark filed':'Mark paid')+'</button>'+
+    (x.amount?'<button data-act="comp-receipt" data-id="'+x.id+'">Challan</button>':'')+'</div></td></tr>').join('')+'</tbody></table></div></div>';
+  h+='<div class="pagefoot" style="margin-top:12px"><span>Penalty exposure if overdue: SECP Form A/B — daily surcharge applies</span><span class="sep"></span><span>Coordinator: Tax &amp; Regulatory · ext. 4120</span></div>';
+  $('v-compliance').innerHTML=h;
+}
+function toggleComp(id){
+  const x=state.compliance.find(y=>y.id===id);if(!x)return;
+  x.status=x.status==='Paid'?'Pending':'Paid';
+  persist();updateBadges();R.compliance();
+  toast('<b>'+(x.status==='Paid'?'Filed:':'Reopened:')+'</b> '+x.t);
+}
+function compReceipt(id){
+  const x=state.compliance.find(y=>y.id===id);if(!x)return;
+  dlFile('challan-'+x.id+'.txt',['MERIDIAN INDUSTRIAL GROUP — PAYMENT CHALLAN','==========================================',
+    'Obligation : '+x.t,'Authority  : '+x.auth,'Period     : '+x.period,'Due date   : '+x.due,
+    'Amount     : PKR '+x.amount.toLocaleString(),'Status     : '+x.status,'','Generated  : '+new Date().toLocaleString(),'Finance Console v3.1 — system document'].join('\n'));
+  toast('<b>Challan downloaded</b> for '+x.t);
+}
+
+/* ================================================================
+   SETTINGS VIEW
+================================================================ */
+function renderSettings(){
+  const s=CFG();
+  const sw=['#F2B33D','#53B987','#6E9BC5','#E08E45'];
+  let h='<div class="page-head"><div><h2>Settings</h2><p>Workspace configuration · saved locally on this machine</p></div></div>';
+  h+='<section class="grid-2"><div class="panel"><div class="panel-h"><div><div class="t">Workspace</div></div></div><div class="panel-b">'+
+    '<div class="field"><label>Company name</label><input id="set-company" value="'+s.company+'"></div>'+
+    '<div class="frow"><div class="field"><label>Fiscal year label</label><input id="set-fy" value="'+s.fy+'"></div>'+
+    '<div class="field"><label>Currency</label><select id="set-currency"><option'+(s.currency==='PKR'?' selected':'')+'>PKR</option><option'+(s.currency==='USD'?' selected':'')+'>USD</option></select></div></div>'+
+    '<div class="field"><label>USD conversion rate (PKR per $)</label><input type="number" id="set-rate" value="'+s.rate+'"></div>'+
+    '<div class="field"><label>Accent color</label><div class="swatches">'+sw.map(c=>'<div class="swatch'+(s.accent===c?' on':'')+'" style="background:'+c+'" data-c="'+c+'"></div>').join('')+'</div></div>'+
+    '<div style="display:flex;justify-content:flex-end"><button class="btn primary" data-act="save-settings">Save settings</button></div>'+
+    '</div></div><div class="col-right">'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Data</div><div class="s">All state is persisted in localStorage</div></div></div><div class="panel-b">'+
+    '<div class="slip-line"><span>Employees</span><b>'+state.employees.length+'</b></div>'+
+    '<div class="slip-line"><span>Transactions</span><b>'+state.transactions.length+'</b></div>'+
+    '<div class="slip-line"><span>Vendors</span><b>'+state.vendors.length+'</b></div>'+
+    '<div class="slip-line"><span>Payroll runs</span><b>'+state.runs.length+'</b></div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="export-json">Export JSON backup</button></div></div></div>'+
+    '<div class="panel"><div class="panel-h"><div><div class="t">Danger Zone</div></div></div><div class="panel-b">'+
+    '<p style="color:var(--faint);font-size:12px;line-height:1.7;margin-bottom:12px">Resets employees, ledger, vendors, runs and settings back to the seeded demo dataset. Cannot be undone.</p>'+
+    '<button class="btn danger" data-act="reset-data">Reset demo data</button></div></div></div></section>';
+  $('v-settings').innerHTML=h;
+  document.querySelectorAll('.swatch').forEach(el=>el.onclick=()=>{
+    document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+    CFG().accent=el.dataset.c;applyAccent(el.dataset.c);persist();renderSettings();
+    toast('<b>Accent updated.</b> Charts re-render per view.');
+  });
+}
+function saveSettings(){
+  const s=CFG();
+  s.company=$('set-company').value.trim()||s.company;
+  s.fy=$('set-fy').value.trim()||s.fy;
+  s.currency=$('set-currency').value;
+  s.rate=+$('set-rate').value||278.5;
+  persist();
+  $('brandName').textContent=s.company.split(' ').slice(0,2).join(' ');
+  $('fyPill').textContent=s.fy+' · SEP';
+  document.title=s.company+' — Finance Console';
+  R[currentView]();
+  toast('<b>Settings saved.</b> Currency: '+s.currency+' · rate '+(s.currency==='USD'?s.rate:'—'));
+}
+
+/* ================================================================
+   ACTION DISPATCHER
+================================================================ */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset;
+  switch(a.act){
+    case 'go':go(a.view);break;
+    case 'close-modal':closeModal();break;
+    case 'new-entry':go('expenses');setTimeout(expForm,80);break;
+    case 'print-all':window.print();break;
+    case 'bell':bellModal();break;
+    case 'profile':empProfile(a.id);break;
+    case 'payslip':payslip(a.id);break;
+    case 'edit-emp':empForm(a.id);break;
+    case 'add-emp':empForm();break;
+    case 'del-emp':{const em=state.employees.find(x=>x.id===a.id);
+      confirmModal('Remove <b>'+em.name+'</b> from the register? They will be excluded from the next payroll run.','Remove',()=>{
+        state.employees=state.employees.filter(x=>x.id!==a.id);persist();R.employees();toast('<b>Removed:</b> '+em.name)});break}
+    case 'add-expense':expForm();break;
+    case 'approve-txn':{const t=state.transactions.find(x=>x.id===a.id);if(t){t.status='Posted';persist();updateBadges();refreshTxTable();if(currentView==='overview')renderOverview();toast('<b>Posted:</b> '+t.vendor+' · '+money(t.amount))}break}
+    case 'del-txn':{const t=state.transactions.find(x=>x.id===a.id);
+      confirmModal('Delete ledger entry <b>'+t.id+'</b> ('+t.vendor+' · '+money(t.amount)+')? This cannot be undone.','Delete',()=>{
+        state.transactions=state.transactions.filter(x=>x.id!==a.id);persist();updateBadges();refreshTxTable();toast('<b>Deleted:</b> '+t.id)});break}
+    case 'run-payroll':runPayroll(a.key);break;
+    case 'bank-advice':bankAdvice(a.key);break;
+    case 'csv-register':csvRegister();break;
+    case 'apv-ok':approveApv(a.id);if(currentView==='overview')renderOverview();break;
+    case 'apv-no':rejectApv(a.id);if(currentView==='overview')renderOverview();break;
+    case 'comp-toggle':toggleComp(a.id);break;
+    case 'comp-receipt':compReceipt(a.id);break;
+    case 'add-vendor':vendorForm();break;
+    case 'del-vendor':{const v=state.vendors.find(x=>x.id===a.id);
+      confirmModal('Remove vendor <b>'+v.name+'</b>? Historical ledger entries are retained.','Remove',()=>{
+        state.vendors=state.vendors.filter(x=>x.id!==a.id);persist();R.vendors();toast('<b>Vendor removed:</b> '+v.name)});break}
+    case 'gen-report':genReport();break;
+    case 'csv-report':csvReport();break;
+    case 'print-report':printReport();break;
+    case 'save-settings':saveSettings();break;
+    case 'export-json':dlFile('meridian-backup.json',JSON.stringify(state,null,2),'application/json');toast('<b>Backup exported.</b>');break;
+    case 'reset-data':confirmModal('Reset <b>everything</b> to the seeded demo dataset? All local changes (new employees, expenses, runs, settings) will be lost.','Reset',()=>{localStorage.removeItem(KEY);location.reload()});break;
+    case 'pg':{const d=+a.d;
+      if(a.t==='emp'){const p=Math.max(1,Math.ceil(empFiltered().length/12));empPage=Math.min(Math.max(0,empPage+d),p-1);refreshEmpTable()}
+      if(a.t==='pay'){const p=Math.max(1,Math.ceil(state.employees.length/12));payPage=Math.min(Math.max(0,payPage+d),p-1);refreshPayTable()}
+      if(a.t==='tx'){const p=Math.max(1,Math.ceil(txFiltered().length/10));txPage=Math.min(Math.max(0,txPage+d),p-1);refreshTxTable()}
+      if(a.t==='vnd'){const rows=state.vendors.filter(v=>!vQ||v.name.toLowerCase().includes(vQ.toLowerCase()));const p=Math.max(1,Math.ceil(rows.length/10));vPage=Math.min(Math.max(0,vPage+d),p-1);refreshVendTable()}
+      break}
+    case 'sort':{const k=a.key;if(empSort.key===k)empSort.dir*=-1;else{empSort={key:k,dir:k==='gross'?-1:1}}refreshEmpTable();break}
+  }
+});
+function bellModal(){
+  const items=[
+    ...state.approvals.map(a=>['Approval queue',a.t,a.meta]),
+    ...state.transactions.filter(t=>t.status==='Pending').map(t=>['Expense pending',t.vendor+' · '+t.category,money(t.amount)+' · '+isoDisp(t.date)]),
+    ...state.compliance.filter(c=>c.status!=='Paid').map(c=>['Compliance',c.t,c.auth+' · due '+isoDisp(c.due)+' · '+c.status]),
+  ];
+  openModal('Notifications',items.length?items.map(i=>'<div class="slip-line"><span><span class="eid">'+i[0].toUpperCase()+'</span> &nbsp;'+i[1]+'<div class="eid" style="margin-top:2px">'+i[2]+'</div></span></div>').join(''):'<div style="padding:18px 6px;color:var(--faint);font-family:var(--mono);font-size:12px">All clear.</div>',
+    '<button class="btn" data-act="close-modal">Dismiss</button>');
+}
+function onFlt(e){
+  const f=e.target.dataset.flt;if(!f)return;const v=e.target.value;
+  switch(f){
+    case 'emp-q':empQ=v;empPage=0;refreshEmpTable();break;
+    case 'emp-dept':empDept=v;empPage=0;refreshEmpTable();refreshEmpSide();break;
+    case 'emp-st':empSt=v;empPage=0;refreshEmpTable();refreshEmpSide();break;
+    case 'tx-month':txMonth=v;txPage=0;refreshTxTable();break;
+    case 'tx-cat':txCat=v;txPage=0;refreshTxTable();break;
+    case 'tx-st':txSt=v;txPage=0;refreshTxTable();break;
+    case 'tx-q':txQ=v;txPage=0;refreshTxTable();break;
+    case 'vendor-q':vQ=v;vPage=0;refreshVendTable();break;
+    case 'rep-type':repType=v;repDesc();genReport(true);break;
+    case 'rep-month':repMonth=v;genReport(true);break;
+    case 'pay-cycle':payCycle=v;R.payroll();break;
+  }
+}
+document.addEventListener('input',onFlt);
+document.addEventListener('change',onFlt);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeModal();
+  if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();$('globalSearch').focus()}
+});
+ $('globalSearch').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){empQ=e.target.value;empPage=0;go('employees');
+    const el=document.querySelector('[data-flt="emp-q"]');if(el)el.value=empQ;}
+});
+ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+
+/* ================================================================
+   RENDERERS + BOOT
+================================================================ */
+const R={overview:renderOverview,payroll:renderPayrollView,expenses:renderExpenses,employees:renderEmployees,vendors:renderVendors,reports:renderReports,compliance:renderCompliance,settings:renderSettings};
+applyAccent(CFG().accent);
+ $('brandName').textContent=CFG().company.split(' ').slice(0,2).join(' ');
+ $('fyPill').textContent=CFG().fy+' · SEP';
+document.title=CFG().company+' — Finance Console';
+updateBadges();
+go('overview');
+toast('<b>Console ready.</b> '+state.employees.length+' employees · '+state.transactions.length+' ledger entries loaded.');
+</script>
+</body>
+</html>
